@@ -44,6 +44,8 @@ test.beforeEach(async ({ page }) => {
   await page.addScriptTag({ content: read('renderer/modules/chat-question.js') });
   const app = read('renderer/app.js');
   await page.addScriptTag({ content: app.slice(app.indexOf('async function sendMessage('), app.indexOf('/**\n * Handle the result of desktop.chat.send')) });
+  await page.evaluate(() => { window.globalMcpServers = []; window.mcpServers = []; });
+  await page.addScriptTag({ content: read('renderer/modules/chat-info.js') });
   await page.addScriptTag({ content: read('renderer/modules/agent-ipc.js') });
   await page.addScriptTag({ content: read('renderer/modules/sessions-sidebar.js') });
   await page.evaluate(() => window.initAgentIPC());

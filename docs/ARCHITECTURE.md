@@ -854,7 +854,7 @@ Two themes via CSS custom properties (`:root`, `[data-theme="dark"]`).
 | R-3 | **CLI consumption file schema may change** | Copilot costs rely on local `session.usage_checkpoint` events | Validate fields; display unavailable rather than estimating on missing or unsupported data |
 | R-4 | **No automated E2E smoke test for the chat roundtrip** | Regressions surface only manually | Playwright stub present in `e2e/` |
 | R-5 | **`--deny-tool` restart visible to the user** | Short interruption when changing session tools | Improvable via a loading indicator; acceptable trade-off |
-| R-6 | **No CI pipeline** | Tests must run locally | TODO: GitHub Actions workflow |
+| R-6 | **CI is lint + tests, plus Windows unit and browser-UI jobs** | Package build and Electron UI smoke run only manually/weekly (`package-smoke.yml`) and are not gating | Observe the first Windows runs; there is no real-provider integration in CI by design |
 | R-7 | **Direct-API providers not runtime-tested** | Alpha/Beta labelled; possible runtime bugs | Manual E2E with real keys pending |
 | R-8 | **No separate Copilot sub-agent cost display** | The app displays the CLI-recorded cumulative session total, not per-agent attribution | Deliberate session-level scope; do not reprice delegated work using the main model |
 

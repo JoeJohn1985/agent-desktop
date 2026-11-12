@@ -1,0 +1,29 @@
+name: Package smoke
+
+# Bewusst getrennt von ci.yml: braucht das Electron-Binary, startet die App und
+# baut das Paket. Nur manuell oder wöchentlich, nie als Pflichtprüfung für Pushes.
+# Keine echten Provider-Anmeldungen und keine Modellanfragen.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 5 * * 1'
+
+jobs:
+  smoke:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Package (unpacked)
+        run: npm run build
+
+      - name: Electron UI smoke
+        run: npx playwright test e2e/app.spec.js e2e/mcp-manager.spec.js --reporter=line

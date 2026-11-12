@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.30.12] - 2026-11-12 (unveröffentlicht)
+
+### Added
+- CI: Windows-Job (`windows-latest`) für Jest und Browser-UI-Prüfungen (`npm run test:ui`,
+  34 Prüfungen mit Edge, ohne Electron, Provider oder Modellanfragen).
+- `package-smoke.yml`: Paketbau (`electron-builder --dir`) und Electron-UI-Smoke, bewusst getrennt,
+  nur manuell oder wöchentlich und nicht als Pflichtprüfung.
+- `playwright.ui.config.js` trennt die Browser-UI-Prüfungen von den Electron-Läufen.
+
+### Fixed
+- Drei UI-Spezifikationen waren veraltet und liefen in keiner Pipeline (`updateChatMcpInfo` bzw.
+  `_prefsLoadFailed` nicht definiert); sie laden jetzt die echten Module und laufen grün.
+
+### Changed
+- Architektur-Paket 7 (A12/A13) umgesetzt. Die neuen GitHub-Actions-Jobs wurden lokal nicht auf GitHub
+  ausgeführt (nur die enthaltenen Befehle lokal); der Paketbau und die Electron-Läufe wurden nicht getestet.
+
 ## [1.30.11] - 2026-11-12 (unveröffentlicht)
 
 ### Fixed

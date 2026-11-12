@@ -37,7 +37,7 @@
   vollstaendig in Katalogdarstellung/-refresh aufnehmen.
 - [ ] Paket 6: gemeinsame Providerdeskriptoren/Parser, explizite Modulgrenzen
   und aktive Lintregeln; verbleibende Fachtestkopien abloesen.
-- [ ] Paket 7: Windows-/UI-/Paket-Smokes und reale Architekturvertraege.
+- [x] Paket 7: Windows-/UI-/Paket-Smokes und reale Architekturvertraege.
 
 ## Tests
 

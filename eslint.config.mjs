@@ -63,7 +63,7 @@ export default [
     },
   },
   {
-    files: ['e2e/**/*.js', 'playwright.config.js'],
+    files: ['e2e/**/*.js', 'playwright.config.js', 'playwright.ui.config.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'commonjs',
