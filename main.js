@@ -25,7 +25,7 @@ if (process.platform === 'linux') {
 }
 const { stripAnsi, safeSessionPath: _safeSessionPath, builtinSkillIcon, userSkillIcon } = require('./src/utils');
 const { readCheckpoints, readPlan, readRecentMessages, readAllMessagesResult } = require('./src/sessions');
-const { readClaudeCodeTranscript } = require('./src/claude-code-transcript');
+const { readClaudeCodeTranscriptResult } = require('./src/claude-code-transcript');
 const { readCopilotUsage } = require('./src/copilot-usage');
 const { readTodos, writeTodos } = require('./src/todos');
 const { createSendToRenderer: _createSendToRenderer, buildEnv, destroyAllBackends } = require('./src/main-helpers');
@@ -923,30 +923,23 @@ ipcMain.handle('claudecode:logout', () => claudeAuthTerminal('logout'));
 ipcMain.handle('claudecode:login', () => claudeAuthTerminal('login'));
 
 /**
- * @ipc claudecode:testSsh — One-shot reachability check for the remote Claude
- * Code provider. Runs a single SSH command that reports node/claude versions
- * and whether the working directory exists, so a misconfiguration surfaces
- * here instead of as an opaque failure on the first prompt.
- * @param {string} host - SSH target (user@host or ~/.ssh/config alias)
- * @param {string} [cwd] - Optional remote working directory to verify
- * @returns {Promise<{ok:boolean, nodeVersion?:string, claudeVersion?:string, cwdOk?:boolean, error?:string}>}
+ * Führt einen einzelnen Befehl per SSH auf dem Zielhost aus und liefert
+ * `{ ok, ...parse(stdout) }` bzw. `{ ok:false, error }`. Gemeinsamer Weg für
+ * Verbindungstest und Verzeichnisliste, damit Timeout und Fehlertexte gleich sind.
+ * BatchMode (kein gespeichertes Passwort) lässt ssh sofort scheitern statt ewig
+ * auf eine Passworteingabe zu warten, für die es kein TTY gibt; mit gespeichertem
+ * Passwort nimmt sshOneShotOptions() BatchMode heraus und richtet askpass ein.
  */
-ipcMain.handle('claudecode:testSsh', async (_event, host, cwd) => {
+async function runSshOneShot(host, remoteCommand, parse) {
   if (!host || typeof host !== 'string') return { ok: false, error: 'Kein SSH-Ziel angegeben' };
-
-  const probe = sshRemote.buildProbeCommand(cwd);
-  // BatchMode (no stored password): fail instead of blocking forever on a
-  // password prompt there's no TTY to type into. With a stored password,
-  // sshOneShotOptions() drops BatchMode and wires up askpass instead — see
-  // its doc comment for why the two are mutually exclusive. Resolved before
-  // the Promise below since its executor can't itself be async.
+  // Vor dem Promise aufgelöst, weil dessen Executor nicht async sein kann.
   const { command, args, env } = await sshOneShotOptions();
 
   return new Promise((resolve) => {
     let done = false;
     const finish = (r) => { if (!done) { done = true; resolve(r); } };
     try {
-      const proc = spawn(command, [...args, host, probe], { windowsHide: true, env });
+      const proc = spawn(command, [...args, host, remoteCommand], { windowsHide: true, env });
       let out = '';
       let err = '';
       proc.stdout?.on('data', (d) => { out += d.toString(); });
@@ -956,14 +949,26 @@ ipcMain.handle('claudecode:testSsh', async (_event, host, cwd) => {
         if (code !== 0) {
           return finish({ ok: false, error: (err.trim().split('\n')[0] || `ssh beendet mit Code ${code}`) });
         }
-        finish({ ok: true, ...sshRemote.parseProbeOutput(out) });
+        finish({ ok: true, ...parse(out) });
       });
       setTimeout(() => { try { proc.kill(); } catch (_) { /* ignore */ } finish({ ok: false, error: 'Zeitüberschreitung' }); }, 20_000);
     } catch (e) {
       finish({ ok: false, error: e.message || String(e) });
     }
   });
-});
+}
+
+/**
+ * @ipc claudecode:testSsh — One-shot reachability check for the remote Claude
+ * Code provider. Runs a single SSH command that reports node/claude versions
+ * and whether the working directory exists, so a misconfiguration surfaces
+ * here instead of as an opaque failure on the first prompt.
+ * @param {string} host - SSH target (user@host or ~/.ssh/config alias)
+ * @param {string} [cwd] - Optional remote working directory to verify
+ * @returns {Promise<{ok:boolean, nodeVersion?:string, claudeVersion?:string, cwdOk?:boolean, error?:string}>}
+ */
+ipcMain.handle('claudecode:testSsh', (_event, host, cwd) =>
+  runSshOneShot(host, sshRemote.buildProbeCommand(cwd), sshRemote.parseProbeOutput));
 
 /**
  * @ipc claudecode:sshListDir — Lists subdirectories of a path on the remote
@@ -975,35 +980,8 @@ ipcMain.handle('claudecode:testSsh', async (_event, host, cwd) => {
  * @param {string} [dirPath] - Directory to list; empty/omitted = remote home
  * @returns {Promise<{ok:boolean, path?:string, dirs?:string[], error?:string}>}
  */
-ipcMain.handle('claudecode:sshListDir', async (_event, host, dirPath) => {
-  if (!host || typeof host !== 'string') return { ok: false, error: 'Kein SSH-Ziel angegeben' };
-
-  const cmd = sshRemote.buildListDirCommand(dirPath);
-  // Resolved before the Promise below since its executor can't itself be async.
-  const { command, args, env } = await sshOneShotOptions();
-
-  return new Promise((resolve) => {
-    let done = false;
-    const finish = (r) => { if (!done) { done = true; resolve(r); } };
-    try {
-      const proc = spawn(command, [...args, host, cmd], { windowsHide: true, env });
-      let out = '';
-      let err = '';
-      proc.stdout?.on('data', (d) => { out += d.toString(); });
-      proc.stderr?.on('data', (d) => { err += d.toString(); });
-      proc.on('error', (e) => finish({ ok: false, error: e.message || String(e) }));
-      proc.on('close', (code) => {
-        if (code !== 0) {
-          return finish({ ok: false, error: (err.trim().split('\n')[0] || `ssh beendet mit Code ${code}`) });
-        }
-        finish({ ok: true, ...sshRemote.parseListDirOutput(out) });
-      });
-      setTimeout(() => { try { proc.kill(); } catch (_) { /* ignore */ } finish({ ok: false, error: 'Zeitüberschreitung' }); }, 20_000);
-    } catch (e) {
-      finish({ ok: false, error: e.message || String(e) });
-    }
-  });
-});
+ipcMain.handle('claudecode:sshListDir', (_event, host, dirPath) =>
+  runSshOneShot(host, sshRemote.buildListDirCommand(dirPath), sshRemote.parseListDirOutput));
 
 /**
  * @ipc claudecode:sshSetPassword — Stores an encrypted password for the SSH
@@ -1427,7 +1405,7 @@ ipcMain.handle('sessions:readAllMessages', async (_event, sessionId) => {
  * store). @param {string} cwd @param {string} sessionId @returns {Promise<Array>}
  */
 ipcMain.handle('sessions:readClaudeCodeTranscript', async (_event, cwd, sessionId) => {
-  return readClaudeCodeTranscript(os.homedir(), cwd, sessionId);
+  return readClaudeCodeTranscriptResult(os.homedir(), cwd, sessionId);
 });
 
 /**

@@ -88,7 +88,8 @@ test('restored bubbles share live styles; live tool rendering and restore routin
   const restore = read('renderer/modules/sessions-sidebar.js');
   expect(restore).toContain('desktop.sessions.readAllMessages(sessionId)');
   expect(restore).toContain('renderSimpleHistory(history.messages, insertBefore, tab)');
-  expect(restore).toContain('renderSimpleHistory(await desktop.sessions.readClaudeCodeTranscript');
+  expect(restore).toContain('desktop.sessions.readClaudeCodeTranscript(tab.cwd, sessionId)');
+  expect(restore).toContain('renderSimpleHistory(transcript.messages, insertBefore, tab)');
   expect(restore).toContain('renderApiHistory(messages, insertBefore, tab)');
   expect(read('renderer/modules/session-state.js')).toContain('await displaySessionContext(tab, tab.sessionId, tabId)');
 });

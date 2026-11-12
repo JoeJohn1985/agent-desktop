@@ -190,7 +190,7 @@ contextBridge.exposeInMainWorld('desktop', {
     readRecentMessages: (id) => ipcRenderer.invoke('sessions:readRecentMessages', id),
     /** @ipc sessions:readAllMessages — Full chronological history. @param {string} id @returns {Promise<{ok:boolean,messages?:Array,skipped?:number,error?:{code:string,message:string}}>} */
     readAllMessages: (id) => ipcRenderer.invoke('sessions:readAllMessages', id),
-    /** @ipc sessions:readClaudeCodeTranscript — Full history from Claude Code's own transcript. @param {string} cwd @param {string} id @returns {Promise<Array>} */
+    /** @ipc sessions:readClaudeCodeTranscript — Full history from Claude Code's own transcript. @param {string} cwd @param {string} id @returns {Promise<{ok:true,messages:Array}|{ok:false,error:{code:string,message:string}}>} */
     readClaudeCodeTranscript: (cwd, id) => ipcRenderer.invoke('sessions:readClaudeCodeTranscript', cwd, id),
     /** @ipc sessions:delete @param {string} id - Session ID @returns {Promise<{ok:boolean,status?:string,error?:{code:string,message:string}}>} */
     delete: (id) => ipcRenderer.invoke('sessions:delete', id),

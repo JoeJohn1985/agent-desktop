@@ -29,9 +29,19 @@
 'use strict';
 
 /**
+ * Standardlabel eines neuen Chats: Copilot trägt "🤖 Chat", jeder andere
+ * Provider seinen Kurznamen. Gilt für alle Wege, einen Tab anzulegen.
+ * @param {string} provider
+ * @returns {string}
+ */
+function newChatLabel(provider) {
+  return provider === 'copilot' ? '🤖 Chat' : `🔌 ${PROVIDER_SHORT[provider] || provider}`;
+}
+
+/**
  * Create a new chat tab, register it in the tabs map, and switch to it.
  * Also allocates a stream-output element and a status-line element.
- * @param {string} [label='🤖 Chat'] - Display label for the tab.
+ * @param {string} [label] - Display label for the tab (default: newChatLabel of the provider).
  * @param {string} [initialModel] - Model to select initially.
  * @param {string} [provider] - Provider owning the tab.
  * @param {Object<string, string|null>} [initialReasoningByModel] - Persisted
@@ -39,13 +49,13 @@
  * @returns {Promise<string>} The new tab's unique ID.
  */
 async function createTab(label, initialModel, provider, initialReasoningByModel, backgroundId, initialState = {}) {
-  const tabLabel = label || '🤖 Chat';
   // The ProviderID is the authoritative discriminator (it determines available
   // models and provider-specific behaviour). Prefer the explicit arg; else derive
   // from the model (legacy), else the configured default provider.
   const tabProvider = provider
     || (initialModel ? window.RendererLogic.getModelProvider(initialModel) : null)
     || getDefaultProvider();
+  const tabLabel = label || newChatLabel(tabProvider);
   const tabId = backgroundId === undefined ? await desktop.chat.newTab() : backgroundId;
 
   // Create stream output element
@@ -262,7 +272,7 @@ function closeTab(tabId) {
   renderChatInfo();
 
   if (tabs.size === 0) {
-    createTab('🤖 Chat');
+    createTab();
   } else if (activeTabId === tabId) {
     switchTab(tabs.keys().next().value);
   }

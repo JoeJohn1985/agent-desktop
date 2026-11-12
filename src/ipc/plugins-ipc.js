@@ -64,77 +64,31 @@ function registerPluginsIPC({ ipcMain = defaultIpcMain } = {}) {
     });
   });
 
-  ipcMain.handle('plugin:install', async (_event, target) => {
-    if (!validatePluginArg(target)) {
-      return { success: false, message: 'Ungültiger Plugin-Name', error: 'Invalid plugin target' };
-    }
-    const { execFile } = require('child_process');
-    return new Promise((resolve) => {
-      execFile('copilot', ['plugin', 'install', target], {
-        timeout: 60000,
-      }, (error, stdout, stderr) => {
-        if (error) {
-          return resolve({
-            success: false,
-            message: stderr || stdout || error.message,
-            error: stderr || error.message,
-          });
-        }
-        resolve({
-          success: true,
-          message: (stdout || '').trim() || 'Plugin installiert.',
+  // install, uninstall und update teilen sich Validierung, Aufruf und Fehlerform.
+  const registerPluginCommand = (channel, subcommand, { timeout, invalid, done }) => {
+    ipcMain.handle(channel, async (_event, value) => {
+      if (!validatePluginArg(value)) {
+        return { success: false, message: 'Ungültiger Plugin-Name', error: invalid };
+      }
+      const { execFile } = require('child_process');
+      return new Promise((resolve) => {
+        execFile('copilot', ['plugin', subcommand, value], { timeout }, (error, stdout, stderr) => {
+          if (error) {
+            return resolve({
+              success: false,
+              message: stderr || stdout || error.message,
+              error: stderr || error.message,
+            });
+          }
+          resolve({ success: true, message: (stdout || '').trim() || done });
         });
       });
     });
-  });
+  };
 
-  ipcMain.handle('plugin:uninstall', async (_event, name) => {
-    if (!validatePluginArg(name)) {
-      return { success: false, message: 'Ungültiger Plugin-Name', error: 'Invalid plugin name' };
-    }
-    const { execFile } = require('child_process');
-    return new Promise((resolve) => {
-      execFile('copilot', ['plugin', 'uninstall', name], {
-        timeout: 30000,
-      }, (error, stdout, stderr) => {
-        if (error) {
-          return resolve({
-            success: false,
-            message: stderr || stdout || error.message,
-            error: stderr || error.message,
-          });
-        }
-        resolve({
-          success: true,
-          message: (stdout || '').trim() || 'Plugin deinstalliert.',
-        });
-      });
-    });
-  });
-
-  ipcMain.handle('plugin:update', async (_event, name) => {
-    if (!validatePluginArg(name)) {
-      return { success: false, message: 'Ungültiger Plugin-Name', error: 'Invalid plugin name' };
-    }
-    const { execFile } = require('child_process');
-    return new Promise((resolve) => {
-      execFile('copilot', ['plugin', 'update', name], {
-        timeout: 60000,
-      }, (error, stdout, stderr) => {
-        if (error) {
-          return resolve({
-            success: false,
-            message: stderr || stdout || error.message,
-            error: stderr || error.message,
-          });
-        }
-        resolve({
-          success: true,
-          message: (stdout || '').trim() || 'Plugin aktualisiert.',
-        });
-      });
-    });
-  });
+  registerPluginCommand('plugin:install', 'install', { timeout: 60000, invalid: 'Invalid plugin target', done: 'Plugin installiert.' });
+  registerPluginCommand('plugin:uninstall', 'uninstall', { timeout: 30000, invalid: 'Invalid plugin name', done: 'Plugin deinstalliert.' });
+  registerPluginCommand('plugin:update', 'update', { timeout: 60000, invalid: 'Invalid plugin name', done: 'Plugin aktualisiert.' });
 
   ipcMain.handle('plugin:marketplace-list', async () => {
     const { execFile } = require('child_process');

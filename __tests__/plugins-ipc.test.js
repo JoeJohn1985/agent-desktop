@@ -653,9 +653,9 @@ describe('Plugin IPC — Datei-Integrität', () => {
     const content = fs.readFileSync(filePath, 'utf-8');
 
     expect(content).toMatch(/ipcMain\.handle\(['"]plugin:list['"]/);
-    expect(content).toMatch(/ipcMain\.handle\(['"]plugin:install['"]/);
-    expect(content).toMatch(/ipcMain\.handle\(['"]plugin:uninstall['"]/);
-    expect(content).toMatch(/ipcMain\.handle\(['"]plugin:update['"]/);
+    expect(content).toMatch(/registerPluginCommand\(['"]plugin:install['"]/);
+    expect(content).toMatch(/registerPluginCommand\(['"]plugin:uninstall['"]/);
+    expect(content).toMatch(/registerPluginCommand\(['"]plugin:update['"]/);
     expect(content).toMatch(/ipcMain\.handle\(['"]plugin:marketplace-list['"]/);
     expect(content).toMatch(/ipcMain\.handle\(['"]plugin:marketplace-browse['"]/);
     expect(content).toMatch(/ipcMain\.handle\(['"]plugin:marketplace-add['"]/);

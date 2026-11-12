@@ -7,25 +7,7 @@
 // closeTestRunner (modules/test-runner.js).
 'use strict';
 
-/**
- * @type {Array<{id: string, label: string, category: string, default: {ctrl: boolean, shift: boolean, alt: boolean, key: string}}>}
- * Configurable keyboard shortcut definitions with default bindings.
- */
-const SHORTCUT_DEFS = [
-  { id: 'newTab',        label: 'Neuer Tab',              category: 'Tabs', default: { ctrl: true,  shift: false, alt: false, key: 't' } },
-  { id: 'closeTab',      label: 'Tab schließen',          category: 'Tabs', default: { ctrl: true,  shift: false, alt: false, key: 'w' } },
-  { id: 'nextTab',       label: 'Nächster Tab',           category: 'Tabs', default: { ctrl: true,  shift: false, alt: false, key: 'Tab' } },
-  { id: 'prevTab',       label: 'Vorheriger Tab',         category: 'Tabs', default: { ctrl: true,  shift: true,  alt: false, key: 'Tab' } },
-  { id: 'focusInput',    label: 'Eingabe fokussieren',    category: 'Chat', default: { ctrl: true,  shift: false, alt: false, key: 'l' } },
-  { id: 'search',        label: 'Suche',                  category: 'Chat', default: { ctrl: true,  shift: false, alt: false, key: 'f' } },
-  { id: 'showShortcuts', label: 'Tastenkürzel anzeigen',  category: 'UI',   default: { ctrl: true,  shift: false, alt: false, key: '/' } },
-];
-
-const FIXED_SHORTCUTS = [
-  { label: 'Tab 1–8 direkt',   binding: { ctrl: true,  shift: false, alt: false, key: '1–8' },    category: 'Tabs' },
-  { label: 'Letzter Tab',      binding: { ctrl: true,  shift: false, alt: false, key: '9' },       category: 'Tabs' },
-  { label: 'Aktion abbrechen', binding: { ctrl: false, shift: false, alt: false, key: 'Escape' },  category: 'Chat' },
-];
+const { SHORTCUT_DEFS, FIXED_SHORTCUTS, matchShortcut, shortcutLabel } = window.Shortcuts;
 
 function _getShortcutPrefs() { return getSettings().shortcuts || {}; }
 
@@ -47,33 +29,6 @@ function saveShortcut(id, binding) {
 }
 
 function resetAllShortcuts() { saveSetting('shortcuts', {}); }
-
-/**
- * Test whether a keyboard event matches a shortcut binding.
- * @param {KeyboardEvent} e
- * @param {{ctrl: boolean, shift: boolean, alt: boolean, key: string}} binding
- * @returns {boolean}
- */
-function matchShortcut(e, binding) {
-  return e.key === binding.key
-    && !!e.ctrlKey  === !!binding.ctrl
-    && !!e.shiftKey === !!binding.shift
-    && !!e.altKey   === !!binding.alt;
-}
-
-/**
- * Format a shortcut binding as a human-readable label (e.g. "Ctrl+Shift+T").
- * @param {{ctrl: boolean, shift: boolean, alt: boolean, key: string}} binding
- * @returns {string}
- */
-function shortcutLabel(binding) {
-  const parts = [];
-  if (binding.ctrl)  parts.push('Ctrl');
-  if (binding.shift) parts.push('Shift');
-  if (binding.alt)   parts.push('Alt');
-  parts.push(binding.key === ' ' ? 'Space' : binding.key);
-  return parts.join('+');
-}
 
 /**
  * Render the keyboard shortcuts help overlay content, grouped by category.
@@ -202,7 +157,7 @@ function initKeyboardShortcuts() {
       return;
     }
 
-    if (sc('newTab', e))   { e.preventDefault(); createTab('🤖 Chat'); return; }
+    if (sc('newTab', e))   { e.preventDefault(); createTab(); return; }
     if (sc('closeTab', e)) { e.preventDefault(); if (activeTabId != null) closeTab(activeTabId); return; }
 
     // Ctrl+1–8: go to tab by index; Ctrl+9: always last tab

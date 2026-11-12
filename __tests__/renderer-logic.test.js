@@ -4,6 +4,7 @@ const {
   shortenPath,
   truncatePath,
   formatDate,
+  formatDateTime,
   formatMessageTime,
   escapeHtml,
   escapeAttr,
@@ -168,6 +169,20 @@ describe('formatDate', () => {
     const result = formatDate(iso, ref);
     // Should be in dd.mm.yy format
     expect(result).toMatch(/\d{2}\.\d{2}\.\d{2}/);
+  });
+});
+
+// ── formatDateTime ───────────────────────────────────────────
+describe('formatDateTime', () => {
+  it('formatiert unabhängig von der System-Locale deutsch', () => {
+    expect(formatDateTime(Date.UTC(2026, 4, 4, 12, 30), 'UTC')).toBe('4.5.2026, 12:30:00');
+  });
+  it('beachtet die Zeitzone', () => {
+    expect(formatDateTime('2026-05-04T12:30:00Z', 'Europe/Berlin')).toBe('4.5.2026, 14:30:00');
+  });
+  it('gibt bei ungültigen Werten einen leeren String zurück', () => {
+    expect(formatDateTime('kein Datum')).toBe('');
+    expect(formatDateTime(undefined)).toBe('');
   });
 });
 

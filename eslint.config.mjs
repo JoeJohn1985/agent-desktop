@@ -87,6 +87,7 @@ export default [
         ContextUsage: 'readonly',
         SessionMetadata: 'readonly',
         ProviderRegistry: 'readonly',
+        Shortcuts: 'readonly',
         copilot: 'readonly',
         marked: 'readonly',
         DOMPurify: 'readonly',

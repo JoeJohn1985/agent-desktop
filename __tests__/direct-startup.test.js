@@ -47,7 +47,7 @@ describe('Direct startup without legacy wizard', () => {
   test('first launch creates the normal chat and initializes provider/settings/skills controls', async () => {
     const { context, splash, run } = startupContext();
     await run();
-    expect(context.createTab).toHaveBeenCalledWith('🤖 Chat');
+    expect(context.createTab).toHaveBeenCalledWith();
     for (const name of ['initSettings', 'initSessionSkills', 'initTabModelSelector', 'refreshProviderStatus']) {
       expect(context[name]).toHaveBeenCalledTimes(1);
     }
@@ -80,7 +80,7 @@ describe('Direct startup without legacy wizard', () => {
     }) });
     await run();
     expect(context.showNotification).toHaveBeenCalledWith(expect.stringContaining('1 alte Sessions'), 'warning');
-    expect(context.createTab).toHaveBeenCalledWith('🤖 Chat');
+    expect(context.createTab).toHaveBeenCalledWith();
     expect(context.initSettings).toHaveBeenCalledTimes(1);
   });
 

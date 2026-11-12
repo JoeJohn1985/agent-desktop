@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.30.16] - 2026-11-12 (unveröffentlicht)
+
+### Fixed
+- Datum und Uhrzeit in Aufgabenplanung, Preisstand und Verbrauch werden einheitlich deutsch formatiert
+  (`formatDateTime`, unabhängig von der System-Locale).
+- Neue Chats tragen auf allen Wegen (Strg+T, „+“, Provider-Menü, Start, letzter Tab geschlossen) dasselbe
+  Standardlabel je Provider (`newChatLabel`).
+- Der Verlauf eines Claude-Code-Chats meldet fehlende, nicht lesbare und beschädigte Dateien wie Copilot
+  und API-Provider, statt sie als leeren Verlauf zu zeigen (`readClaudeCodeTranscriptResult`).
+
+### Changed
+- Doppelte Implementierungen zusammengeführt: Tastenkürzel (`src/shortcuts.js` ist die einzige Quelle,
+  im Renderer als `window.Shortcuts`), tote `formatDate`-Kopie in `utils.js` entfernt, Plugin-Aktionen
+  (Renderer und IPC) und SSH-Einzelbefehle (`runSshOneShot`) je ein gemeinsamer Ablauf.
+
 ## [1.30.15] - 2026-11-12 (unveröffentlicht)
 
 ### Changed

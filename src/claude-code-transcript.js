@@ -49,28 +49,49 @@ function claudeCodeTranscriptPath(homeDir, cwd, sessionId) {
  * @returns {Array<{role: string, content: string, timestamp: string}>}
  */
 function readClaudeCodeTranscript(homeDir, cwd, sessionId, limit = 1000) {
-  if (!homeDir || !cwd || !sessionId) return [];
-  const filePath = claudeCodeTranscriptPath(homeDir, cwd, sessionId);
-  if (!filePath || !fs.existsSync(filePath)) return [];
-  try {
-    const content = fs.readFileSync(filePath, 'utf-8');
-    const messages = [];
-    for (const line of content.split('\n')) {
-      const trimmed = line.trim();
-      if (!trimmed) continue;
-      let event;
-      try { event = JSON.parse(trimmed); } catch (_) { continue; }
-      if (event.isSidechain) continue;
-      if (event.type !== 'user' && event.type !== 'assistant') continue;
-      const text = extractMessageContent(event.message && event.message.content);
-      if (!text) continue;
-      messages.push({ role: event.type, content: text, timestamp: event.timestamp || '' });
-    }
-    return limit > 0 && messages.length > limit ? messages.slice(-limit) : messages;
-  } catch (e) {
-    console.warn('[claude-code-transcript] Fehler:', e.message || e);
-    return [];
-  }
+  const result = readClaudeCodeTranscriptResult(homeDir, cwd, sessionId, limit);
+  return result.ok ? result.messages : [];
 }
 
-module.exports = { sanitizeCwdForClaudeProjects, claudeCodeTranscriptPath, readClaudeCodeTranscript };
+/**
+ * Wie readClaudeCodeTranscript, unterscheidet aber fehlenden, unlesbaren und
+ * beschädigten Verlauf (gleiche Fehlerform wie sessions.readAllMessagesResult),
+ * damit ein Fehler nie als leerer Verlauf erscheint. Einzelne defekte Zeilen
+ * werden übersprungen und gezählt (`skipped`); "corrupt" gilt nur, wenn keine
+ * einzige Zeile lesbar ist.
+ * @returns {{ok:true, messages:Array, skipped:number}|{ok:false, error:{code:'not_found'|'unreadable'|'corrupt', message:string}}}
+ */
+function readClaudeCodeTranscriptResult(homeDir, cwd, sessionId, limit = 1000) {
+  const notFound = { ok: false, error: { code: 'not_found', message: 'Für diese Session gibt es keinen gespeicherten Verlauf.' } };
+  if (!homeDir || !cwd || !sessionId) return notFound;
+  const filePath = claudeCodeTranscriptPath(homeDir, cwd, sessionId);
+  if (!filePath) return notFound;
+  let content;
+  try {
+    content = fs.readFileSync(filePath, 'utf-8');
+  } catch (e) {
+    if (e.code === 'ENOENT') return notFound;
+    console.warn('[claude-code-transcript] Fehler:', e.message || e);
+    return { ok: false, error: { code: 'unreadable', message: 'Der Verlauf konnte nicht gelesen werden: ' + (e.message || e) } };
+  }
+  const messages = [];
+  let parsed = 0;
+  let skipped = 0;
+  for (const line of content.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    let event;
+    try { event = JSON.parse(trimmed); parsed++; } catch (_) { skipped++; continue; }
+    if (event.isSidechain) continue;
+    if (event.type !== 'user' && event.type !== 'assistant') continue;
+    const text = extractMessageContent(event.message && event.message.content);
+    if (!text) continue;
+    messages.push({ role: event.type, content: text, timestamp: event.timestamp || '' });
+  }
+  if (parsed === 0 && skipped > 0) {
+    return { ok: false, error: { code: 'corrupt', message: 'Der gespeicherte Verlauf ist beschädigt und konnte nicht gelesen werden.' } };
+  }
+  return { ok: true, messages: limit > 0 && messages.length > limit ? messages.slice(-limit) : messages, skipped };
+}
+
+module.exports = { sanitizeCwdForClaudeProjects, claudeCodeTranscriptPath, readClaudeCodeTranscript, readClaudeCodeTranscriptResult };

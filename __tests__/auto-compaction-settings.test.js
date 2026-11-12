@@ -32,7 +32,7 @@ function settingsPanel(modern = false) {
   const context = vm.createContext({
     getSettings: () => settings, saveSetting: (key, value) => { settings[key] = value; },
     escapeAttr: value => value, desktop: { preferences: { write } },
-    escapeHtml: value => value,
+    escapeHtml: value => value, formatDateTime: require('../src/renderer-logic').formatDateTime,
     modelSelectOptionsHtml: () => '',
     showNotification: jest.fn(), _prefs: prefs,
     window: { AutoCompactionPolicy: require('../src/auto-compaction-policy') },

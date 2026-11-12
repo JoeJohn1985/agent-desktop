@@ -1330,7 +1330,7 @@ function updateUsageDisplay(parsed, tokens, fullText) {
           ? `Heute: mindestens ${today.aic.toFixed(2)} AIC · ${formatUsd(today.usd)}`
           : 'Heute: Kosten nicht vollständig zuordenbar';
       const unclear = today.unclearUsd > 0 ? ` Zeitlich nicht zuordenbar (heute oder gestern): ${(today.unclearUsd * 100).toFixed(2)} AIC · ${formatUsd(today.unclearUsd)}.` : '';
-      el.title = `Diese Session, lokaler Tag 00:00 bis nächstes 00:00. ${today.complete ? '' : `Sicher zugeordnet: ${today.aic.toFixed(2)} AIC · ${formatUsd(today.usd)}.${unclear} Fehlende Zeitdaten werden nicht geschätzt. `}Gesamt: ${usage.aic.toFixed(2)} AIC · ${formatUsd(usage.usd)}. Stand: ${new Date(usage.asOf).toLocaleString('de-DE')}. CLI-Verbrauch; 100 AIC = 1 USD. Keine bestätigte Kontoabbuchung.`;
+      el.title = `Diese Session, lokaler Tag 00:00 bis nächstes 00:00. ${today.complete ? '' : `Sicher zugeordnet: ${today.aic.toFixed(2)} AIC · ${formatUsd(today.usd)}.${unclear} Fehlende Zeitdaten werden nicht geschätzt. `}Gesamt: ${usage.aic.toFixed(2)} AIC · ${formatUsd(usage.usd)}. Stand: ${formatDateTime(usage.asOf)}. CLI-Verbrauch; 100 AIC = 1 USD. Keine bestätigte Kontoabbuchung.`;
     } else {
       el.textContent = tab?.sessionId ? 'Verbrauch wird geladen …' : 'Heute: 0,00 AIC · $0.00';
       el.title = 'Heutiger CLI-protokollierter Verbrauch dieser Session';
@@ -1648,8 +1648,6 @@ function openSectionMenu(name, btn) {
   config.wire(menu, close);
 }
 
-// formatDate → modules/utils.js
-
 // truncatePath, escapeHtml, escapeAttr → modules/utils.js
 
 // ── Test Runner → modules/test-runner.js ─────────────────────
@@ -1892,8 +1890,7 @@ async function openAddTabProviderMenu(btn) {
     item.innerHTML = `<span class="model-dropdown__provider-icon">${providerIconHtml(p.id)}</span><span class="model-dropdown__label">${escapeHtml(PROVIDER_LABELS[p.id] || p.id)}</span>${badge}`;
     item.addEventListener('click', () => {
       close();
-      const label = p.id === 'copilot' ? '🤖 Chat' : `🔌 ${PROVIDER_SHORT[p.id] || p.id}`;
-      createTab(label, getDefaultModelForProvider(p.id), p.id);
+      createTab(undefined, getDefaultModelForProvider(p.id), p.id);
     });
     dropdown.appendChild(item);
   });
@@ -2425,7 +2422,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const restored = await restoreOpenTabs();
     if (!restored) {
-      await createTab('🤖 Chat');
+      await createTab();
     } else {
       // Erneut laden, sobald tab.cwd steht: createTab() ruft switchTab() auf,
       // bevor das Arbeitsverzeichnis gesetzt ist — der erste Ladelauf sieht

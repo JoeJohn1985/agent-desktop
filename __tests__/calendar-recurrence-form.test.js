@@ -35,7 +35,7 @@ function setup() {
   };
   const context = vm.createContext({
     document: { getElementById: get, createElement: node, createTextNode: text => ({ ...node(), textContent: text }), querySelectorAll: () => [] },
-    window: { scheduled }, Intl, Date, FormData: FormDataMock, tabs: new Map(),
+    window: { scheduled }, Intl, Date, FormData: FormDataMock, tabs: new Map(), formatDateTime: require('../src/renderer-logic').formatDateTime,
     getModelsForProvider: () => [], fillModelSelectKeepingValue: (_provider, select, wanted = select.value) => { if (wanted) select.value = wanted; }, confirm: () => true,
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'renderer', 'modules', 'scheduled-tasks.js'), 'utf8'), context);

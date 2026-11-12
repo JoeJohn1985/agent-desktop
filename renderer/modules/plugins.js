@@ -242,66 +242,38 @@ function renderPluginTile(plugin, status, target) {
   </div>`;
 }
 
-window.installPlugin = async function(target) {
-  const pluginName = target.split('@')[0];
+/**
+ * Gemeinsamer Ablauf für Installieren, Deinstallieren und Aktualisieren:
+ * Kachel auf "lädt" setzen, CLI-Aktion ausführen, Ergebnis melden, Listen neu laden.
+ */
+async function runPluginAction(pluginName, action, texts) {
   const card = document.querySelector(`.plugin-tile[data-plugin="${CSS.escape(pluginName)}"]`);
   if (card) {
     const actions = card.querySelector('.plugin-tile__actions');
     if (actions) actions.innerHTML = '<span class="plugin-btn plugin-btn--loading">⏳</span>';
   }
   try {
-    const result = await desktop.plugins.install(target);
+    const result = await action();
     if (result && result.success) {
-      showNotification('Plugin installiert', 'success');
+      showNotification(texts.done, 'success');
     } else {
-      showNotification(result?.error || 'Installation fehlgeschlagen', 'error');
+      showNotification(result?.error || texts.failed, 'error');
     }
   } catch (e) {
-    showNotification('Installation fehlgeschlagen: ' + e.message, 'error');
+    showNotification(`${texts.failed}: ${e.message}`, 'error');
   }
   await loadPlugins();
   await reloadSkills();
-};
+}
 
-window.uninstallPlugin = async function(name) {
-  const card = document.querySelector(`.plugin-tile[data-plugin="${CSS.escape(name)}"]`);
-  if (card) {
-    const actions = card.querySelector('.plugin-tile__actions');
-    if (actions) actions.innerHTML = '<span class="plugin-btn plugin-btn--loading">⏳</span>';
-  }
-  try {
-    const result = await desktop.plugins.uninstall(name);
-    if (result && result.success) {
-      showNotification('Plugin deinstalliert', 'success');
-    } else {
-      showNotification(result?.error || 'Deinstallation fehlgeschlagen', 'error');
-    }
-  } catch (e) {
-    showNotification('Deinstallation fehlgeschlagen: ' + e.message, 'error');
-  }
-  await loadPlugins();
-  await reloadSkills();
-};
+window.installPlugin = target => runPluginAction(target.split('@')[0], () => desktop.plugins.install(target),
+  { done: 'Plugin installiert', failed: 'Installation fehlgeschlagen' });
 
-window.updatePlugin = async function(name) {
-  const card = document.querySelector(`.plugin-tile[data-plugin="${CSS.escape(name)}"]`);
-  if (card) {
-    const actions = card.querySelector('.plugin-tile__actions');
-    if (actions) actions.innerHTML = '<span class="plugin-btn plugin-btn--loading">⏳</span>';
-  }
-  try {
-    const result = await desktop.plugins.update(name);
-    if (result && result.success) {
-      showNotification('Plugin aktualisiert', 'success');
-    } else {
-      showNotification(result?.error || 'Update fehlgeschlagen', 'error');
-    }
-  } catch (e) {
-    showNotification('Update fehlgeschlagen: ' + e.message, 'error');
-  }
-  await loadPlugins();
-  await reloadSkills();
-};
+window.uninstallPlugin = name => runPluginAction(name, () => desktop.plugins.uninstall(name),
+  { done: 'Plugin deinstalliert', failed: 'Deinstallation fehlgeschlagen' });
+
+window.updatePlugin = name => runPluginAction(name, () => desktop.plugins.update(name),
+  { done: 'Plugin aktualisiert', failed: 'Update fehlgeschlagen' });
 
 /**
  * Show an inline dialog to add a new marketplace URL or install a plugin.

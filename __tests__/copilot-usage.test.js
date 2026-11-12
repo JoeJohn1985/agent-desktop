@@ -269,7 +269,7 @@ describe('Copilot renderer usage integration', () => {
       recordCopilotSessionCost: jest.fn(), updateUsageDisplay: jest.fn(),
       console: { warn: jest.fn() },
       document: { getElementById: () => element },
-      formatUsd: v => '$' + v.toFixed(2),
+      formatUsd: v => '$' + v.toFixed(2), formatDateTime: require('../src/renderer-logic').formatDateTime,
     };
     return { tab, element, ctx, run: vm.runInNewContext(`(${refresh})`, ctx) };
   }

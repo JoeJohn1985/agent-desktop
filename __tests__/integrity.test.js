@@ -310,7 +310,7 @@ describe('IPC-Konsistenz (preload → main)', () => {
   }
 
   // Extract all ipcMain.handle('channel') registrations from main + IPC modules
-  const handleRegex = /ipcMain\.handle\(['"]([^'"]+)['"]/g;
+  const handleRegex = /(?:ipcMain\.handle|registerPluginCommand)\(['"]([^'"]+)['"]/g;
   const handleChannels = new Set();
   while ((match = handleRegex.exec(allBackendJs)) !== null) {
     handleChannels.add(match[1]);
@@ -559,10 +559,12 @@ describe('Keyboard-Shortcuts UI-Integrität', () => {
     expect(rendererShortcutsJs).toContain('initShortcutsSettings');
   });
 
-  test('modules/keyboard-shortcuts.js und src/shortcuts.js bleiben in Sync (SHORTCUT_DEFS-IDs)', () => {
-    const { SHORTCUT_DEFS } = require('../src/shortcuts');
-    for (const def of SHORTCUT_DEFS) {
-      expect(rendererShortcutsJs).toMatch(new RegExp(`id:\\s*['"]${def.id}['"]`));
-    }
+  test('modules/keyboard-shortcuts.js nutzt die gemeinsame Quelle src/shortcuts.js', () => {
+    expect(rendererShortcutsJs).toContain('window.Shortcuts');
+    expect(rendererShortcutsJs).not.toMatch(/const SHORTCUT_DEFS\s*=\s*\[/);
+    expect(rendererShortcutsJs).not.toMatch(/function (matchShortcut|shortcutLabel)\b/);
+    const html = fs.readFileSync(path.join(ROOT, 'renderer', 'index.html'), 'utf-8');
+    expect(html.indexOf('src="../src/shortcuts.js"')).toBeGreaterThan(-1);
+    expect(html.indexOf('src="../src/shortcuts.js"')).toBeLessThan(html.indexOf('modules/keyboard-shortcuts.js'));
   });
 });

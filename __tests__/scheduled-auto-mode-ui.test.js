@@ -33,7 +33,7 @@ function setup(confirm = () => true) {
       getElementById: get, createElement: node, createTextNode: text => ({ ...node(), textContent: text }),
       querySelectorAll: selector => (selector === '[data-scheduled-panel]' ? panels : tabButtons),
     },
-    window: { scheduled }, Intl, Date, FormData: class {}, tabs,
+    window: { scheduled }, Intl, Date, FormData: class {}, tabs, formatDateTime: require('../src/renderer-logic').formatDateTime,
     createTab: jest.fn((_name, _model, _provider, _bg, id) => tabs.set(id, {})),
     getModelsForProvider: () => [], fillModelSelectKeepingValue: (_provider, select, wanted = select.value) => { if (wanted) select.value = wanted; }, confirm: jest.fn(confirm),
   });

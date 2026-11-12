@@ -449,7 +449,9 @@ async function displaySessionContext(tab, sessionId, tabId) {
       if (history.ok) renderSimpleHistory(history.messages, insertBefore, tab);
       else reportHistoryError(history.error);
     } else if (provider === 'claude-code') {
-      renderSimpleHistory(await desktop.sessions.readClaudeCodeTranscript(tab.cwd, sessionId), insertBefore, tab);
+      const transcript = await desktop.sessions.readClaudeCodeTranscript(tab.cwd, sessionId);
+      if (transcript.ok) renderSimpleHistory(transcript.messages, insertBefore, tab);
+      else reportHistoryError(transcript.error);
     } else if (provider === 'claude-code-ssh') {
       // No history preview yet: the transcript lives in ~/.claude/projects on
       // the REMOTE host, and readClaudeCodeTranscript reads the local disk.

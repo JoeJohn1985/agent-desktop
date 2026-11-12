@@ -70,6 +70,18 @@ function formatMessageTime(ts) {
 }
 
 /**
+ * Datum und Uhrzeit in deutscher Schreibweise, unabhängig von der System-Locale.
+ * @param {number|string|Date} value - Epoch ms, ISO-String oder Date.
+ * @param {string} [timeZone] - Optionale IANA-Zeitzone.
+ * @returns {string} Leer, wenn der Wert kein gültiges Datum ist.
+ */
+function formatDateTime(value, timeZone) {
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleString('de-DE', timeZone ? { timeZone } : undefined);
+}
+
+/**
  * Escapes HTML-special characters in a string (no DOM needed).
  */
 function escapeHtml(s) {
@@ -1370,7 +1382,7 @@ const _api = {
   shortenPath,
   truncatePath,
   formatDate,
-  formatMessageTime,
+  formatDateTime,  formatMessageTime,
   escapeHtml,
   escapeAttr,
   escapeAttrJs,

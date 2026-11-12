@@ -60,7 +60,7 @@ const SESSION_REFRESH_DELAY_MS = 400;
 const {
   truncatePath, escapeHtml, escapeAttr, escapeAttrJs, formatMessageTime,
   toolIcon, toolDisplayName, formatToolArgs, toolArgFullText, formatToolResultPreview,
-  buildAgentPrefix, formatSubscriptionUsage, mergeRateLimitWindows, parseUsageWindows, pickSavedMode,
+  buildAgentPrefix, formatSubscriptionUsage, mergeRateLimitWindows, parseUsageWindows, pickSavedMode, formatDateTime,
 } = window.RendererLogic;
 
 // Relies on globals provided elsewhere: getSettings (app.js).
@@ -201,28 +201,6 @@ function showNotification(message, type = 'info') {
     toast.classList.remove('toast--visible');
     setTimeout(() => toast.remove(), TOAST_FADE_MS);
   }, TOAST_DISPLAY_MS);
-}
-
-// ── Date Formatting ──────────────────────────────────────────
-/**
- * Human-relative timestamp for session/message lists ("vor 5 Min.", falls
- * back to a short date past a week).
- * @param {string} iso
- * @returns {string}
- */
-function formatDate(iso) {
-  if (!iso) return '–';
-  const d = new Date(iso);
-  const now = new Date();
-  const diffMs = now - d;
-  const diffMin = Math.floor(diffMs / 60000);
-  if (diffMin < 1) return 'gerade eben';
-  if (diffMin < 60) return `vor ${diffMin} Min.`;
-  const diffH = Math.floor(diffMin / 60);
-  if (diffH < 24) return `vor ${diffH} Std.`;
-  const diffD = Math.floor(diffH / 24);
-  if (diffD < 7) return `vor ${diffD} Tag${diffD > 1 ? 'en' : ''}`;
-  return d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit' });
 }
 
 // ── Tooltips ──────────────────────────────────────────────────

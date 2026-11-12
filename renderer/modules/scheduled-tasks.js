@@ -130,7 +130,7 @@ function drawScheduledTasks() {
     card.appendChild(title);
     const detail = document.createElement('p');
     detail.className = 'settings__hint';
-    detail.textContent = `${task.paused ? 'Pausiert · ' : ''}${task.model} · ${task.cwd} · ${describeScheduledRule(task)} · Nächster Termin: ${task.nextAt === null ? 'keiner' : new Date(task.nextAt).toLocaleString(undefined, { timeZone: task.zone })} · ${task.missed} verpasst · Automodus: ${task.autoApprove ? 'EIN' : 'aus'} · Zuletzt geändert von: ${task.changedBy === 'copilot' ? 'Copilot' : 'dir'}`;
+    detail.textContent = `${task.paused ? 'Pausiert · ' : ''}${task.model} · ${task.cwd} · ${describeScheduledRule(task)} · Nächster Termin: ${task.nextAt === null ? 'keiner' : formatDateTime(task.nextAt, task.zone)} · ${task.missed} verpasst · Automodus: ${task.autoApprove ? 'EIN' : 'aus'} · Zuletzt geändert von: ${task.changedBy === 'copilot' ? 'Copilot' : 'dir'}`;
     card.appendChild(detail);
     const actions = document.createElement('div');
     actions.className = 'scheduled-form__actions';
@@ -176,7 +176,7 @@ function drawScheduledTasks() {
     const details = document.createElement('details');
     const summary = document.createElement('summary');
     summary.className = 'scheduled-view__run-summary';
-    summary.textContent = `${run.name} · ${new Date(run.startedAt).toLocaleString()} · ${scheduledLabels[run.status] || run.status}${run.catchUp ? ' · Nachgeholt' : ''}${run.needsAttention ? ' · Aufmerksamkeit angefordert' : ''}`;
+    summary.textContent = `${run.name} · ${formatDateTime(run.startedAt)} · ${scheduledLabels[run.status] || run.status}${run.catchUp ? ' · Nachgeholt' : ''}${run.needsAttention ? ' · Aufmerksamkeit angefordert' : ''}`;
     details.appendChild(summary);
     const result = document.createElement('pre');
     result.className = 'scheduled-view__result';

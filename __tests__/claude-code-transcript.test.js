@@ -7,7 +7,42 @@ const {
   sanitizeCwdForClaudeProjects,
   claudeCodeTranscriptPath,
   readClaudeCodeTranscript,
+  readClaudeCodeTranscriptResult,
 } = require('../src/claude-code-transcript');
+
+describe('readClaudeCodeTranscriptResult', () => {
+  const cwd = 'C:\\DEV\\testproject';
+  let home;
+  const file = () => path.join(home, '.claude', 'projects', sanitizeCwdForClaudeProjects(cwd), 's1.jsonl');
+  beforeEach(() => {
+    home = fs.mkdtempSync(path.join(os.tmpdir(), 'claude-result-'));
+    fs.mkdirSync(path.dirname(file()), { recursive: true });
+  });
+  afterEach(() => { fs.rmSync(home, { recursive: true, force: true }); });
+
+  it('fehlender Verlauf ist not_found, kein leerer Erfolg', () => {
+    expect(readClaudeCodeTranscriptResult(home, cwd, 's1').error.code).toBe('not_found');
+    expect(readClaudeCodeTranscriptResult(home, cwd, '../x').error.code).toBe('not_found');
+  });
+
+  it('vollständig beschädigte Datei ist corrupt', () => {
+    fs.writeFileSync(file(), 'kein json\nauch nicht\n');
+    expect(readClaudeCodeTranscriptResult(home, cwd, 's1')).toMatchObject({ ok: false, error: { code: 'corrupt' } });
+  });
+
+  it('einzelne defekte Zeilen werden gezählt, der Rest bleibt lesbar', () => {
+    fs.writeFileSync(file(), `${JSON.stringify({ type: 'user', message: { content: 'hi' }, timestamp: 't' })}\nkaputt\n`);
+    const result = readClaudeCodeTranscriptResult(home, cwd, 's1');
+    expect(result.ok).toBe(true);
+    expect(result.skipped).toBe(1);
+    expect(result.messages).toEqual([{ role: 'user', content: 'hi', timestamp: 't' }]);
+  });
+
+  it('nicht lesbare Datei ist unreadable', () => {
+    fs.mkdirSync(file());
+    expect(readClaudeCodeTranscriptResult(home, cwd, 's1').error.code).toBe('unreadable');
+  });
+});
 
 describe('sanitizeCwdForClaudeProjects', () => {
   it('replaces each ":", "\\\\", "/" and space with a single "-"', () => {

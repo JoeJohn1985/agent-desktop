@@ -687,7 +687,7 @@ function wireAutoCompaction(providerId, panel) {
           ? `Preisgrenze: ${threshold} Eingabe-Tokens pro Modellaufruf. Nicht aufsummierte Sitzungstokens.`
           : info.known ? 'Offizieller einheitlicher Tarif: keine erhöhte Preisstufe. Prozentregel aus /context.'
             : 'Preis unbekannt: kein offizieller Modelleintrag zuordenbar. Prozentregel aus /context möglich.'}
-          Quelle: ${info.source || 'keine offizielle Zuordnung'}${info.updatedAt ? `; Preisstand: ${new Date(info.updatedAt).toLocaleString()}` : ''}.
+          Quelle: ${info.source || 'keine offizielle Zuordnung'}${info.updatedAt ? `; Preisstand: ${formatDateTime(info.updatedAt)}` : ''}.
           ${incompatible ? 'Die ältere Regel hat eine andere Einheit und wird nicht umgerechnet; wirksam ist der angezeigte Automatikvorschlag.' : ''}`;
       if (warning) warning.textContent = window.AutoCompactionPolicy.compactionCostWarning({
         enabled: enabled.checked, mode: ruleMode(), thresholdTokens: Number(percent.value), thresholdPercent: Number(percent.value),
