@@ -63,11 +63,6 @@ function updateStatus(text, color) {
   badge.style.color = color || 'var(--green)';
 }
 
-function updateStatusbar(id, text) {
-  const el = document.getElementById(id);
-  if (el) el.textContent = text;
-}
-
 /**
  * Initialize the developer console panel: log capture, filtering,
  * and renderer console re-wiring for live log display.

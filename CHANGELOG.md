@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.30.15] - 2026-11-12 (unveröffentlicht)
+
+### Changed
+- Renderer-Lint: `no-unused-vars` (lokal) ist als Fehler aktiv; ein neuer Test findet dateiübergreifend
+  ungenutzte Top-Level-Namen. Neun tote Namen entfernt (u. a. `THEMES`, `updateStatusbar`, `saveSessionModel`).
+- Modulgrenzen als Testvertrag: Top-Level-Code darf beim Laden nur Namen aus früher geladenen Skripten nutzen.
+- Tests: `sidebar-sections-visibility` prüft die echten Renderfunktionen statt einer Kopie; selbstbestätigende
+  Blöcke in `session-cwd` entfernt.
+
 ## [1.30.14] - 2026-11-12 (unveröffentlicht)
 
 ### Changed

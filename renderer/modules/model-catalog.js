@@ -168,7 +168,6 @@ const SETTINGS_TAB_LABELS = {
   glm: 'GLM',
 };
 
-const PROVIDER_ICON = '🔌';
 
 // Maturity markers per provider. Beta = tested but not final; Alpha = untested.
 // Copilot is the primary, fully-tested provider and carries no badge.

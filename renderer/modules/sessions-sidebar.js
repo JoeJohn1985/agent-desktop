@@ -63,10 +63,6 @@ function renderSessions(list) {
 
   const openSessionIds = new Set([...tabs.values()].map(tabSessionRef)
     .filter(Boolean).map(window.SessionMetadata.key));
-  function _cwdBasename(p) {
-    if (!p) return '';
-    return p.replace(/\\/g, '/').split('/').filter(Boolean).pop() || p;
-  }
   let html = list.map(s => {
     const isLive = openSessionIds.has(s.id);
     const title = s.name;

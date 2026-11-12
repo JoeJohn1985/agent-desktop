@@ -29,12 +29,8 @@ function setSessionName(id, name, provider) { return sessionRepository().update(
 function removeSessionName(id) { return sessionRepository().update(id, { name: null }); }
 function touchSession(id, provider) { return sessionRepository().update(id, { lastUsed: new Date().toISOString() }, provider); }
 function getSessionModel(id, provider) { return getSessionEntry(id, provider)?.model || null; }
-function saveSessionModel(id, model, provider) { return sessionRepository().update(id, { model }, provider); }
 function getSessionReasoningByModel(id, provider) {
   return normalizeReasoningByModel(getSessionEntry(id, provider)?.reasoningByModel);
-}
-function saveSessionReasoningByModel(id, reasoningByModel, provider) {
-  if (id) sessionRepository().update(id, { reasoningByModel: normalizeReasoningByModel(reasoningByModel) }, provider);
 }
 function saveSessionModelConfiguration(id, tab) {
   if (id && tab) sessionRepository().update(id, {

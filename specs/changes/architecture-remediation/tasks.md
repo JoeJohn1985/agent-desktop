@@ -35,14 +35,18 @@
   anschliessen oder fehlende Capability explizit darstellen.
 - [x] Paket 5: Compact-Ergebnisse vereinheitlichen und Aufgabenplanung
   vollstaendig in Katalogdarstellung/-refresh aufnehmen.
-- [ ] Paket 6 (teilweise, 1.30.14): gemeinsame Providerdeskriptoren/Parser, explizite Modulgrenzen
-  und aktive Lintregeln; verbleibende Fachtestkopien abloesen.
+- [x] Paket 6 (1.30.15): gemeinsame Providerdeskriptoren/Parser, Modulgrenzen und aktive Lintregeln;
+  Fachtestkopien abgeloest.
   Erledigt: Kontext-Parser und Preisschluessel je einmal (A11), toter `frontend-helpers` samt
   Testkopie entfernt (A07), `no-undef`/`no-redeclare` im Renderer aktiv mit Test gegen doppelte
   Top-Level-Namen (A10), Providerdeskriptor `src/provider-registry.js` als einzige Quelle fuer
-  Main-Prozess und Renderer inkl. Vertragstest (A11).
-  Offen: explizite Exporte/Imports statt gemeinsamem Skript-Scope; `no-unused-vars` im Renderer;
-  kopierte Renderfunktionen in einzelnen Testdateien (z. B. sidebar-sections-visibility).
+  Main-Prozess und Renderer inkl. Vertragstest (A11), `no-unused-vars` (lokal) im Renderer als
+  Fehler plus dateiuebergreifender Test auf ungenutzte Top-Level-Namen (9 tote Namen entfernt),
+  Modulgrenzen als Testvertrag (Top-Level-Code nutzt beim Laden nur frueher geladene Namen),
+  `sidebar-sections-visibility` testet die echten Renderfunktionen, tautologische Bloecke in
+  `session-cwd` entfernt.
+  Bewusst nicht umgesetzt: Umstellung auf ES-Module (Ladereihenfolge/Skript-Scope bleiben; ohne
+  Pruefung im echten Fenster zu riskant). Die Modulgrenzen sind stattdessen testgesichert.
 - [x] Paket 7: Windows-/UI-/Paket-Smokes und reale Architekturvertraege.
 
 ## Tests
@@ -76,7 +80,7 @@
 - A02: namensunabhaengige providergebundene Metadaten, Migration,
   gemeinsames Restore und lokale native CWD-Abfrage umgesetzt. Fehlende
   SSH-Metadaten bleiben explizit unbekannt, statt lokal geraten zu werden.
-- A07: Sessionmetadaten-Fachkopie abgeloest; uebrige Testkopien bleiben Paket 6.
+- A07: Sessionmetadaten-Fachkopie abgeloest; uebrige Testkopien in Paket 6 ersetzt bzw. entfernt.
 - A05: Preferences-false wird erkannt und Rename bestaetigt; die allgemeine
   Ergebnis-/Verlaufs-/Loeschbereinigung ist damit noch nicht abgeschlossen.
 - Pakete 2 bis 7 bleiben offen. Kein Anspruch auf vollstaendig behobenen Audit.

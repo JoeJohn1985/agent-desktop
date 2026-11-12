@@ -6,8 +6,6 @@
  * Contracts:
  * - Sessionmetadaten sind unabhaengig vom Namen; Legacydaten werden migriert.
  * - Der hier importierte Kern wird auch produktiv im Renderer geladen.
- * - sendMessage übergibt tab.cwd als options.cwd an desktop.chat.send
- * - spawnCopilot nutzt options.cwd als cwd für den Prozess (Fallback: COPILOT_CWD)
  * - Session-Restore: tab.cwd wird aus namedSessions[sessionId].cwd geladen
  */
 
@@ -91,103 +89,7 @@ describe('Session CWD — saveSessionCwd / getSessionCwd', () => {
 });
 
 // ═══════════════════════════════════════════════════════════════
-// 2. CWD an send weitergeben (IPC-Aufruf)
-// ═══════════════════════════════════════════════════════════════
-
-describe('Session CWD — sendMessage übergibt cwd an IPC', () => {
-  // Diese Tests simulieren den Renderer-Kontext:
-  // sendMessage() liest tab.cwd und gibt es als options.cwd weiter
-
-  test('desktop.chat.send bekommt options.cwd wenn tab.cwd gesetzt', () => {
-    // Simulated desktop.chat.send mock
-    const sendMock = jest.fn();
-
-    // Simulate what sendMessage does with cwd:
-    const tab = { sessionId: 'abc', cwd: 'C:\\Projects\\myapp' };
-    const options = {
-      sessionId: tab.sessionId,
-      cwd: tab.cwd || undefined,
-    };
-    sendMock(1, 'hello', options);
-
-    expect(sendMock).toHaveBeenCalledWith(1, 'hello', expect.objectContaining({
-      cwd: 'C:\\Projects\\myapp',
-    }));
-  });
-
-  test('desktop.chat.send bekommt options.cwd als undefined wenn tab.cwd nicht gesetzt', () => {
-    const sendMock = jest.fn();
-
-    const tab = { sessionId: 'abc' }; // kein cwd
-    const options = {
-      sessionId: tab.sessionId,
-      cwd: tab.cwd || undefined,
-    };
-    sendMock(1, 'hello', options);
-
-    expect(sendMock).toHaveBeenCalledWith(1, 'hello', expect.objectContaining({
-      cwd: undefined,
-    }));
-  });
-
-  test('desktop.chat.send bekommt options.cwd als undefined wenn tab.cwd null', () => {
-    const sendMock = jest.fn();
-
-    const tab = { sessionId: 'abc', cwd: null };
-    const options = {
-      sessionId: tab.sessionId,
-      cwd: tab.cwd || undefined,
-    };
-    sendMock(1, 'hello', options);
-
-    expect(sendMock).toHaveBeenCalledWith(1, 'hello', expect.objectContaining({
-      cwd: undefined,
-    }));
-  });
-});
-
-// ═══════════════════════════════════════════════════════════════
-// 3. IPC-Handler: spawnCopilot nutzt options.cwd
-// ═══════════════════════════════════════════════════════════════
-
-describe('Session CWD — spawnCopilot cwd Handling', () => {
-  // spawnCopilot ist in main.js — wir testen die Logik isoliert:
-  // spawn wird mit { cwd: options.cwd || COPILOT_CWD } aufgerufen
-
-  const COPILOT_CWD = 'C:\\DEV\\copilot';
-
-  function resolveSpawnCwd(options) {
-    return options.cwd || COPILOT_CWD;
-  }
-
-  test('nutzt options.cwd wenn angegeben', () => {
-    const result = resolveSpawnCwd({ cwd: 'D:\\Projekte\\app' });
-    expect(result).toBe('D:\\Projekte\\app');
-  });
-
-  test('fällt auf COPILOT_CWD zurück wenn options.cwd undefined', () => {
-    const result = resolveSpawnCwd({});
-    expect(result).toBe(COPILOT_CWD);
-  });
-
-  test('fällt auf COPILOT_CWD zurück wenn options.cwd null', () => {
-    const result = resolveSpawnCwd({ cwd: null });
-    expect(result).toBe(COPILOT_CWD);
-  });
-
-  test('fällt auf COPILOT_CWD zurück wenn options.cwd leerer String', () => {
-    const result = resolveSpawnCwd({ cwd: '' });
-    expect(result).toBe(COPILOT_CWD);
-  });
-
-  test('nutzt Unix-Pfade korrekt', () => {
-    const result = resolveSpawnCwd({ cwd: '/home/user/project' });
-    expect(result).toBe('/home/user/project');
-  });
-});
-
-// ═══════════════════════════════════════════════════════════════
-// 4. Session-Restore: tab.cwd aus namedSessions
+// 2. Session-Restore: tab.cwd aus namedSessions
 // ═══════════════════════════════════════════════════════════════
 
 describe('Session CWD — Session-Restore', () => {

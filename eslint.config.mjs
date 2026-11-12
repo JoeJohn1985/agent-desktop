@@ -96,7 +96,8 @@ export default [
       },
     },
     rules: {
-      'no-unused-vars': 'off',
+      // Lokal ungenutzte Variablen; Top-Level-Namen prüft renderer-modules.test.js dateiübergreifend.
+      'no-unused-vars': ['error', { vars: 'local', args: 'none', caughtErrors: 'none' }],
       'no-empty': ['warn', { allowEmptyCatch: true }],
       'no-console': 'off',
       'prefer-const': 'warn',

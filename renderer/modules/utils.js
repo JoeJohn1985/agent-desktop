@@ -49,8 +49,6 @@ const NOTIFICATION_DURATION_S = 0.3;
 const TOAST_DISPLAY_MS = 3000;
 const TOAST_FADE_MS = 300;
 const CHAT_INPUT_MAX_HEIGHT = 150;
-const TERMINAL_SCROLLBACK = 1000;
-const TERMINAL_FIT_DELAY_MS = 150;
 const RESIZE_FIT_DELAY_MS = 100;
 const SESSION_REFRESH_DELAY_MS = 400;
 
@@ -63,7 +61,6 @@ const {
   truncatePath, escapeHtml, escapeAttr, escapeAttrJs, formatMessageTime,
   toolIcon, toolDisplayName, formatToolArgs, toolArgFullText, formatToolResultPreview,
   buildAgentPrefix, formatSubscriptionUsage, mergeRateLimitWindows, parseUsageWindows, pickSavedMode,
-  TOOL_ARGS_MAX_LENGTH, TOOL_PREVIEW_MAX_LENGTH,
 } = window.RendererLogic;
 
 // Relies on globals provided elsewhere: getSettings (app.js).
