@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.30.11] - 2026-11-12 (unveröffentlicht)
+
+### Fixed
+- MCP-Laufzeitvertrag: Sitzungsnachweise des ACP-Clients tragen Provider, Session,
+  Laufzeitgeneration und Quelle (`runtime`). Jeder Reset (Prozessende, neue/geladene Session)
+  beginnt eine neue Generation; verspätete Ereignisse einer älteren Generation werden verworfen.
+- Konfiguration/Probe und Sitzungsstatus sind getrennt: Der Sitzungsstatus wird nicht mehr in die
+  globale Serverliste geschrieben, die globale `_liveMcpStatus`-Map entfällt (sie vermischte
+  Sitzungen und wurde nie zurückgesetzt). Nach einem Reset fällt die Anzeige auf Konfiguration/Probe
+  zurück statt einen alten „verbunden“-Status zu behalten. Ohne Nachweis bleibt der Status „Noch nicht bekannt“.
+
+### Changed
+- Architektur-Paket 4 (A06) umgesetzt. Ein zentraler Sessionsnapshot wurde nicht angeschlossen:
+  es gibt außer den ACP-Ereignissen keine nachgewiesene Datenquelle für MCP-Sitzungsstatus.
+
 ## [1.30.10] - 2026-11-12 (unveröffentlicht)
 
 ### Fixed

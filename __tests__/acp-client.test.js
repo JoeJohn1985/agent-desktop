@@ -572,7 +572,7 @@ describe('AcpClient', () => {
       const p = client.newSession('C:\\Chat\\Actual');
       await flushPromises();
       expect(mockSendToRenderer).toHaveBeenCalledWith(
-        'agent:event', 'tab-1', { type: 'session.mcp_servers_reset' },
+        'agent:event', 'tab-1', expect.objectContaining({ type: 'session.mcp_servers_reset' }),
       );
       const req = JSON.parse(stdinWritten[0].trim());
       sendResponse(proc, { jsonrpc: '2.0', id: req.id, result: { sessionId: 'cwd-session' } });
@@ -607,8 +607,33 @@ describe('AcpClient', () => {
       proc.emit('close', 0, 'SIGTERM');
       await p;
       expect(mockSendToRenderer).toHaveBeenCalledWith(
-        'agent:event', 'tab-1', { type: 'session.mcp_servers_reset' },
+        'agent:event', 'tab-1', expect.objectContaining({ type: 'session.mcp_servers_reset' }),
       );
+    });
+
+    it('stempelt MCP-Nachweise mit Provider, Session, Laufzeitgeneration und Quelle; Reset startet neue Generation', async () => {
+      client.__provider = 'copilot';
+      const p = client.loadSession('restored', 'D:\\Chat');
+      await flushPromises();
+      sendNotification(proc, 'session/update', {
+        type: 'mcp_servers_loaded', data: { servers: [{ name: 'wiki', status: 'connected' }] },
+      });
+      await flushPromises();
+      const runtimes = mockSendToRenderer.mock.calls
+        .filter(call => String(call[2].type).startsWith('session.mcp_servers_'))
+        .map(call => ({ type: call[2].type, ...call[2].runtime }));
+      const reset = runtimes.find(r => r.type === 'session.mcp_servers_reset');
+      const loaded = runtimes.find(r => r.type === 'session.mcp_servers_loaded');
+      expect(loaded).toMatchObject({ provider: 'copilot', sessionId: 'restored', source: 'acp-session-update' });
+      expect(loaded.generation).toBe(reset.generation);
+      const req = JSON.parse(stdinWritten[0].trim());
+      sendResponse(proc, { jsonrpc: '2.0', id: req.id, result: {} });
+      await p;
+      const stop = client.stop();
+      proc.emit('close', 0, 'SIGTERM');
+      await stop;
+      const lastReset = mockSendToRenderer.mock.calls.filter(call => call[2].type === 'session.mcp_servers_reset').at(-1)[2];
+      expect(lastReset.runtime.generation).toBeGreaterThan(loaded.generation);
     });
 
     it('newSession() übergibt die konfigurierten mcpServers aus den Options', async () => {

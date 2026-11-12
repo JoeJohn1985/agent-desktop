@@ -30,7 +30,7 @@ function harness() {
   context.initAgentIPC();
   const event = (id, type, data) => onEvent(id, { type, data });
   return {
-    context, elements, event,
+    context, elements, event, raw: (id, e) => onEvent(id, e),
     loaded: (id, servers) => event(id, 'session.mcp_servers_loaded', { servers }),
     status: (id, serverName, status) => event(id, 'session.mcp_server_status_changed', { serverName, status }),
     result: (id, cwd) => onEvent(id, { type: 'result', sessionId: 'session-' + id, cwd }),
@@ -146,6 +146,35 @@ describe('chat sidebar information with real IPC handlers', () => {
     ];
     h.loaded('a', [{ name: 'Wiki', status: 'connected' }]);
     expect(h.elements.chatInfoMcp.textContent).toBe('1 verfügbar');
+  });
+
+  it('verwirft verspätete Nachweise einer älteren Laufzeitgeneration', () => {
+    const h = harness();
+    const runtime = generation => ({ provider: 'copilot', sessionId: 's', generation, source: 'acp-session-update' });
+    h.raw('a', { type: 'session.mcp_servers_reset', runtime: runtime(2) });
+    h.raw('a', { type: 'session.mcp_servers_loaded', data: { servers: [{ name: 'wiki', status: 'connected' }] }, runtime: runtime(1) });
+    expect(h.elements.chatInfoMcp.textContent).toBe('Noch nicht bekannt');
+    h.raw('a', { type: 'session.mcp_servers_loaded', data: { servers: [{ name: 'wiki', status: 'connected' }] }, runtime: runtime(2) });
+    expect(h.elements.chatInfoMcp.textContent).toBe('1 verfügbar');
+    expect(h.context.tabs.get('a')._chatMcp.runtime.source).toBe('acp-session-update');
+  });
+
+  it('schreibt Sitzungsstatus nie in die globale Konfigurations-/Probeliste', () => {
+    const h = harness();
+    h.context.globalMcpServers = [{ name: 'wiki', status: 'configured' }];
+    h.context.mcpServers = [{ name: 'wiki', status: 'configured' }];
+    h.loaded('a', [{ name: 'wiki', status: 'connected' }]);
+    h.status('a', 'wiki', 'error');
+    expect(h.context.globalMcpServers[0].status).toBe('configured');
+  });
+
+  it('setzt die Serverliste beim Reset auf Konfiguration zurück statt alten Status zu behalten', () => {
+    const h = harness();
+    h.context.globalMcpServers = [{ name: 'wiki', status: 'configured' }];
+    h.loaded('a', [{ name: 'wiki', status: 'connected' }]);
+    h.event('a', 'session.mcp_servers_reset');
+    expect(h.context.mcpServers).toEqual([{ name: 'wiki', status: 'configured' }]);
+    expect(h.context.tabs.get('a').context.mcpServers).toEqual([]);
   });
 
   it('does not confuse an independent native server with an app server of the same display name', () => {

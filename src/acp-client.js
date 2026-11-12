@@ -52,6 +52,8 @@ class AcpClient extends EventEmitter {
 
   // ── Session ──────────────────────────────────────────────────
   #sessionId = null;
+  #mcpGeneration = 0; // Laufzeitgeneration der MCP-Sitzungsnachweise (siehe #mcpRuntime)
+  #mcpSession = null; // Session, auf die sich laufende MCP-Nachweise beziehen (vor Abschluss von load/new)
   #sessionLoadedInProcess = false; // true once the *current* live process has the session loaded
   #appliedModel = null; // the model currently applied to the live session via session/set_model
   #appliedMode = null; // the mode (full ACP id) currently applied via session/set_mode
@@ -269,7 +271,7 @@ class AcpClient extends EventEmitter {
    * Gracefully stops the process.
    */
   async stop() {
-    this.#emitToRenderer({ type: 'session.mcp_servers_reset' });
+    this.#emitMcpReset();
     this.#stopping = true;
     this.#rejectAllPending(new Error('Client stopped'));
     if (!this.#process) {
@@ -308,7 +310,8 @@ class AcpClient extends EventEmitter {
    */
   async newSession(cwd, mcpServers) {
     await this.#ensureReady();
-    this.#emitToRenderer({ type: 'session.mcp_servers_reset' });
+    this.#mcpSession = null;
+    this.#emitMcpReset();
     const result = await this.#sendRequest('session/new', {
       cwd: cwd || this.#cwd,
       mcpServers: mcpServers ?? this.#options.mcpServers ?? [],
@@ -363,7 +366,8 @@ class AcpClient extends EventEmitter {
 
     // Performs session/load under a specific cwd and wires up the loaded session.
     const doLoad = async (useCwd) => {
-      this.#emitToRenderer({ type: 'session.mcp_servers_reset' });
+      this.#mcpSession = sessionId; // Replay-Ereignisse treffen vor dem Ende von session/load ein
+      this.#emitMcpReset();
       const result = await this.#sendRequest('session/load', {
         sessionId,
         cwd: useCwd,
@@ -1068,6 +1072,7 @@ class AcpClient extends EventEmitter {
         this.#emitToRenderer({
           type: 'session.mcp_server_status_changed',
           data: content,
+          runtime: this.#mcpRuntime('acp-session-update'),
         });
         break;
       }
@@ -1076,6 +1081,7 @@ class AcpClient extends EventEmitter {
         this.#emitToRenderer({
           type: 'session.mcp_servers_loaded',
           data: content,
+          runtime: this.#mcpRuntime('acp-session-update'),
         });
         break;
       }
@@ -1247,10 +1253,25 @@ class AcpClient extends EventEmitter {
     this.#sendToRenderer('agent:event', this.#tabId, event);
   }
 
+  /**
+   * MCP-Sitzungsnachweise tragen ihre Herkunft: Provider, Session, Laufzeit-
+   * generation und Datenquelle. Jeder Reset (Prozessende, neue/geladene
+   * Session) beginnt eine neue Generation, damit späte Ereignisse einer alten
+   * Laufzeit nicht als aktueller Status gelten.
+   */
+  #mcpRuntime(source) {
+    return { provider: this.__provider ?? null, sessionId: this.#mcpSession ?? this.#sessionId, generation: this.#mcpGeneration, source };
+  }
+
+  #emitMcpReset() {
+    this.#mcpGeneration++;
+    this.#emitToRenderer({ type: 'session.mcp_servers_reset', runtime: this.#mcpRuntime('acp-lifecycle') });
+  }
+
   // ── Private: Process Lifecycle ───────────────────────────────
 
   #killProcess() {
-    this.#emitToRenderer({ type: 'session.mcp_servers_reset' });
+    this.#emitMcpReset();
     if (this.#readline) {
       this.#readline.close();
       this.#readline = null;
@@ -1263,7 +1284,7 @@ class AcpClient extends EventEmitter {
   }
 
   #handleExit(code, signal) {
-    this.#emitToRenderer({ type: 'session.mcp_servers_reset' });
+    this.#emitMcpReset();
     this.#process = null;
     this.#processEffort = null;
     if (this.#readline) {

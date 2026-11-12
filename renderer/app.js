@@ -25,7 +25,7 @@ console.log = (...args) => { _rendererOrigLog(...args); _rendererLog('info', arg
 console.warn = (...args) => { _rendererOrigWarn(...args); _rendererLog('warn', args); };
 console.error = (...args) => { _rendererOrigError(...args); _rendererLog('error', args); };
 
-// skills, agents, mcpServers, globalMcpServers, _liveMcpStatus →
+// skills, agents, mcpServers, globalMcpServers →
 // modules/skills-mcp.js
 
 // marketplaces, installedPlugins → modules/plugins.js

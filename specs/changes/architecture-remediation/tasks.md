@@ -31,7 +31,7 @@
   Generationenschutz einschliesslich Mutationen absichern.
 - [x] Paket 3: einheitliche Fehlerergebnisse fuer Preferences, Sessiondelete
   und Verlaufsload; fehlend/unlesbar/beschaedigt unterscheiden.
-- [ ] Paket 4: echten MCP-Laufzeitvertrag nachweisen, zentralen Sessionsnapshot
+- [x] Paket 4: echten MCP-Laufzeitvertrag nachweisen, zentralen Sessionsnapshot
   anschliessen oder fehlende Capability explizit darstellen.
 - [x] Paket 5: Compact-Ergebnisse vereinheitlichen und Aufgabenplanung
   vollstaendig in Katalogdarstellung/-refresh aufnehmen.

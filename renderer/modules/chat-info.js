@@ -32,11 +32,28 @@ function renderChatInfo() {
   mcp.textContent = `${available.size} verfügbar`;
 }
 
+const MCP_SESSION_EVENTS = new Set(['session.mcp_servers_reset', 'session.mcp_servers_loaded', 'session.mcp_server_status_changed']);
+
+/**
+ * Ereignisse einer älteren Laufzeitgeneration (z. B. verspätete Meldungen
+ * eines beendeten Prozesses) dürfen den Sitzungsstatus nicht überschreiben.
+ * Ereignisse ohne Herkunftsangabe werden nicht verworfen.
+ */
+function isStaleMcpEvent(tab, event) {
+  if (!MCP_SESSION_EVENTS.has(event?.type)) return false;
+  const generation = event.runtime?.generation;
+  return Number.isInteger(generation) && generation < (tab._mcpGeneration ?? 0);
+}
+
 // Configuration lists can overwrite tab.context.mcpServers; retain live
 // evidence separately, and never infer chat availability from global probes.
 function updateChatMcpInfo(tabId, event) {
   const tab = tabs.get(tabId);
   if (!tab) return;
+  const generation = event.runtime?.generation;
+  if (MCP_SESSION_EVENTS.has(event.type) && Number.isInteger(generation)) {
+    tab._mcpGeneration = Math.max(tab._mcpGeneration ?? 0, generation);
+  }
   if (event.type === 'session.mcp_servers_reset') {
     tab._chatMcp = null;
   } else if (event.type === 'session.mcp_servers_loaded') {
@@ -46,6 +63,7 @@ function updateChatMcpInfo(tabId, event) {
     }
     tab._chatMcp = {
       known: true,
+      runtime: event.runtime || null,
       servers: new Map(event.data.servers.filter(s => s?.name).map(s => [s.name, s.status])),
       aliases: tab._chatMcp?.aliases || new Map(),
     };

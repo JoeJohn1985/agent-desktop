@@ -2,7 +2,7 @@
 // Extracted from app.js — sidebar rendering for skills/agents/MCP servers,
 // per-tab context loading, and MCP status probing.
 // NOTE: unlike plugins.js, this module's state (skills, agents,
-// mcpServers, globalMcpServers, activeAgents, _liveMcpStatus) is also read
+// mcpServers, globalMcpServers, activeAgents) is also read
 // or written from app.js itself (Tab Management, Send Message, Agent IPC,
 // startup data load) — the same cross-file bare-global pattern already used
 // for `tabs`/`activeTabId` throughout this codebase, not a new risk.
@@ -74,14 +74,11 @@ let mcpServers = [];
 /** @type {Array<{name: string, type: string, status: string}>} User/workspace MCP servers from `copilot mcp list`. */
 let globalMcpServers = []; // eslint-disable-line prefer-const -- reassigned in app.js initDataLoad
 /**
- * @type {Map<string, string>} Server name → status, as reported live by an
- * actual ACP session (session.mcp_servers_loaded) once it has really
- * connected. This is authoritative — a real session succeeding is stronger
- * evidence than our own unauthenticated reachability probe (refreshMcpStatus),
- * which can false-negative on servers that need auth/a proxy the raw probe
- * doesn't use. Names in here are never downgraded by the probe.
+ * Server-Status je Datenquelle, bewusst getrennt: Konfiguration/Probe steht in
+ * globalMcpServers; bestätigten Sitzungsstatus hält ausschließlich der Tab
+ * (tab._chatMcp, siehe chat-info.js) und wird nie in die globale Liste geschrieben.
  */
-const _liveMcpStatus = new Map();
+// (die frühere globale _liveMcpStatus-Map vermischte Sitzungen und wurde nie zurückgesetzt)
 
 /**
  * Render user-wide provider groups independently of the session skill context.
@@ -265,16 +262,23 @@ async function refreshMcpStatus() {
   }
   if (!Array.isArray(probed)) return;
   const statusByName = new Map(probed.map(s => [s.name, s.status]));
-  const applyStatus = (list) => list.forEach(s => {
-    // A live session already confirmed this server's real status (by actually
-    // using it) — that's stronger evidence than our own unauthenticated probe,
-    // which can false-negative on servers that need auth the probe doesn't send.
-    if (!s.managed && _liveMcpStatus.has(s.name)) return;
+  const activeTab = tabs.get(activeTabId);
+  // Der Sitzungsstatus des aktiven Tabs (echte, generationsgeprüfte Nachweise) ist
+  // stärker als unsere unauthentifizierte Erreichbarkeitsprobe, die bei Servern mit
+  // Anmeldung/Proxy falsch negativ sein kann. Die globale Liste führt nur Konfiguration und Probe.
+  const applyStatus = (list, respectSession) => list.forEach(s => {
+    if (respectSession && !s.managed && sessionMcpStatus(activeTab, s.name) !== undefined) return;
     if (statusByName.has(s.name)) s.status = statusByName.get(s.name);
   });
-  applyStatus(globalMcpServers);
-  applyStatus(mcpServers);
+  applyStatus(globalMcpServers, false);
+  applyStatus(mcpServers, true);
   renderMcpServers();
+}
+
+/** Bestätigter Sitzungsstatus eines Servers für einen Tab, oder undefined (unbekannt). */
+function sessionMcpStatus(tab, name) {
+  const state = tab?._chatMcp;
+  return state?.known ? state.servers.get(name) : undefined;
 }
 
 function renderMcpServers() {
@@ -424,8 +428,16 @@ async function loadProjectMcpServers(cwd) {
     }
   }
   mcpServers = merged;
+  // Bestätigten Sitzungsstatus des aktiven Tabs über Konfiguration/Probe legen.
+  const activeTab = tabs.get(activeTabId);
+  if (activeTab && (activeTab.cwd || null) === (cwd || null)) {
+    for (const s of mcpServers) {
+      const live = sessionMcpStatus(activeTab, s.name);
+      if (live !== undefined) s.status = live;
+    }
+  }
 
-  const tab = tabs.get(activeTabId);
+  const tab = activeTab;
   if (tab && (tab.cwd || null) === (cwd || null)) tab.context.mcpServers = mcpServers;
   renderMcpServers();
 }

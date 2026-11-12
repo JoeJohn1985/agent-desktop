@@ -77,6 +77,7 @@ function initAgentIPC() {
     const tab = tabs.get(tabId);
     if (!tab) return;
 
+    if (isStaleMcpEvent(tab, event)) return;
     updateChatMcpInfo(tabId, event);
     switch (event.type) {
       // ── Reasoning / Thinking ──────────────────────────────
@@ -371,18 +372,29 @@ function initAgentIPC() {
       }
 
       // ── Session / Setup events ────────────────────────────
+      // Reset: die Laufzeit endete oder wechselt — frühere Sitzungsnachweise gelten nicht mehr.
+      // Die Liste fällt auf Konfiguration/Probe zurück, nie auf einen alten "connected"-Status.
+      case 'session.mcp_servers_reset': {
+        tab.context.mcp = undefined;
+        tab.context.mcpServers = [];
+        if (tabId === activeTabId) {
+          mcpServers = globalMcpServers.map(s => ({ ...s }));
+          renderMcpServers();
+          if (tab.cwd) loadProjectMcpServers(tab.cwd);
+        }
+        break;
+      }
+
       case 'session.mcp_server_status_changed': {
         const { serverName, status } = event.data;
         if (status === 'connected') {
           tab.statusEl.textContent = `● ${serverName} verbunden`;
           tab.statusEl.style.display = 'block';
         }
+        // Sitzungsstatus gilt nur für diesen Tab; Konfiguration und Probe (globale Liste) bleiben unberührt.
         if (serverName && status) {
-          _liveMcpStatus.set(serverName, status);
-          const g = globalMcpServers.find(g => g.name === serverName);
-          if (g) g.status = status;
           const t = mcpServers.find(s => s.name === serverName);
-          if (t) { t.status = status; if (tabId === activeTabId) renderMcpServers(); }
+          if (t && tabId === activeTabId) { t.status = status; renderMcpServers(); }
         }
         break;
       }
@@ -392,16 +404,6 @@ function initAgentIPC() {
         const connected = servers.filter(s => s.status === 'connected');
         tab.context.mcp = `${connected.length}/${servers.length}`;
         tab.context.mcpServers = servers;
-        // The live session just told us the real status — remember it so the
-        // background reachability probe (refreshMcpStatus) never overwrites
-        // it with a less reliable guess, and merge it into the global list
-        // too so other tabs/re-renders see the correct status.
-        for (const s of servers) {
-          if (!s.status) continue;
-          _liveMcpStatus.set(s.name, s.status);
-          const g = globalMcpServers.find(g => g.name === s.name);
-          if (g) g.status = s.status;
-        }
         if (tabId === activeTabId) {
           const owned = globalMcpServers.filter(s => s.managed);
           mcpServers = mergeMcpByName(owned, servers.filter(s => !owned.some(g => g.bridgeName === s.name)));
