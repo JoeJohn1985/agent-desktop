@@ -478,6 +478,13 @@ function initAgentIPC() {
           showNotification(data.message, 'warning');
         } else if (data.status === 'started') {
           showNotification(`Kontext bei ${data.used != null ? `${data.used} Tokens` : `${Math.round(data.percent)}%`} — wird automatisch verdichtet…`, 'info');
+        } else if (data.status === 'completed') {
+          showNotification('Kontext automatisch verdichtet.', 'success');
+        } else if (data.status === 'cancelled') {
+          showNotification(`Automatische Komprimierung abgebrochen: ${data.message}`, 'warning');
+        } else if (data.status === 'skipped' && data.requested) {
+          // Ohne requested ist es ein stiller Messungs-Skip (z. B. unbekannte Auslastung) bei jedem Zug.
+          showNotification(`Automatische Komprimierung übersprungen: ${data.reason}`, 'info');
         }
         break;
       }

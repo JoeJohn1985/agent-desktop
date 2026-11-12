@@ -317,3 +317,29 @@ it('surfaces discovery errors and keeps existing choices usable', async () => {
   expect(h.context.showNotification).toHaveBeenCalledWith(expect.stringContaining('offline'), 'error');
   expect(h.tab.selectedModel).toBe('gpt-6.1-sol');
 });
+
+describe('Aufgabenplanung nutzt die gemeinsame Katalogprojektion', () => {
+  const option = () => ({ value: '', textContent: '' });
+  const sel = value => ({ innerHTML: '', value, children: [], prepend(o) { this.prepended = o; } });
+
+  it('übernimmt Labels und Reihenfolge des Katalogs und behält die Auswahl bei Aktualisierung', () => {
+    const { context } = harness();
+    context.applyDynamicModels('copilot', [{ id: 'gpt-6.1-sol', name: 'GPT-6.1 Sol' }, { id: 'gpt-6.1-terra', name: 'GPT-6.1 Terra' }]);
+    const select = sel('gpt-6.1-terra');
+    context.fillModelSelectKeepingValue('copilot', select);
+    expect(select.innerHTML).toContain('>GPT-6.1 Terra');
+    expect(select.innerHTML).toMatch(/value="gpt-6.1-terra" selected/);
+    expect(select.value).toBe('gpt-6.1-terra');
+  });
+
+  it('behält eine nicht mehr im Katalog vorhandene gespeicherte Modell-ID sichtbar bei', () => {
+    const { context } = harness();
+    context.document.createElement = option;
+    context.applyDynamicModels('copilot', [{ id: 'gpt-6.1-sol', name: 'GPT-6.1 Sol' }]);
+    const select = sel('');
+    context.fillModelSelectKeepingValue('copilot', select, 'altes-modell');
+    expect(select.prepended).toMatchObject({ value: 'altes-modell' });
+    expect(select.prepended.textContent).toContain('nicht im aktuellen Katalog');
+    expect(select.value).toBe('altes-modell');
+  });
+});

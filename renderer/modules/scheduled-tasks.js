@@ -94,19 +94,15 @@ function resetScheduledForm() {
   document.getElementById('scheduledCreateLabel').textContent = 'Aufgabe anlegen';
 }
 
+/** Gleiche Katalogprojektion wie alle anderen Modellauswahlen; behält die aktuelle Auswahl. */
+function refreshScheduledModelSelect(wanted) {
+  fillModelSelectKeepingValue('copilot', scheduledFields.namedItem('model'), wanted);
+}
+
 async function renderScheduledTasks() {
   try {
     scheduledState = await window.scheduled.list();
-    const modelSelect = scheduledFields.namedItem('model');
-    const selected = modelSelect.value;
-    modelSelect.replaceChildren();
-    for (const model of getModelsForProvider('copilot')) {
-      const option = document.createElement('option');
-      option.value = model.id;
-      option.textContent = model.name || model.id;
-      modelSelect.appendChild(option);
-    }
-    if (selected) modelSelect.value = selected;
+    refreshScheduledModelSelect();
     drawScheduledTasks();
   } catch (error) { scheduledError(error); }
 }
@@ -147,7 +143,8 @@ function drawScheduledTasks() {
       button.onclick = async () => {
         try {
           if (action === 'edit') {
-            for (const key of ['id', 'name', 'prompt', 'cwd', 'model', 'localTime', 'zone']) scheduledFields.namedItem(key).value = task[key];
+            for (const key of ['id', 'name', 'prompt', 'cwd', 'localTime', 'zone']) scheduledFields.namedItem(key).value = task[key];
+            refreshScheduledModelSelect(task.model);
             const rule = scheduledRule(task);
             scheduledFields.namedItem('repeat').value = rule.type;
             drawScheduledRecurrence(rule);

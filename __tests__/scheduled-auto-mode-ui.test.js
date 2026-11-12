@@ -35,7 +35,7 @@ function setup(confirm = () => true) {
     },
     window: { scheduled }, Intl, Date, FormData: class {}, tabs,
     createTab: jest.fn((_name, _model, _provider, _bg, id) => tabs.set(id, {})),
-    getModelsForProvider: () => [], confirm: jest.fn(confirm),
+    getModelsForProvider: () => [], fillModelSelectKeepingValue: (_provider, select, wanted = select.value) => { if (wanted) select.value = wanted; }, confirm: jest.fn(confirm),
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'renderer', 'modules', 'scheduled-tasks.js'), 'utf8'), context);
   return { context, scheduled, get, tabs, panels, tabButtons };

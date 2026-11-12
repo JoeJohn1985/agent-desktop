@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.30.10] - 2026-11-12 (unveröffentlicht)
+
+### Fixed
+- Compact: manuelle und automatische Komprimierung bewerten das Ergebnis gleich
+  (`completed`/`skipped`/`cancelled`/`failed`, `compactOutcome`). „Verdichtung übersprungen“
+  gilt nie als durchgeführt und ist bei automatischer Komprimierung kein Fehler mehr; ein
+  manuelles Compact zeigt nicht mehr bei jeder Backend-Antwort „Kontext komprimiert“.
+  Abbruch wird als `cancelled` gemeldet (löst keine Aufmerksamkeit für geplante Läufe aus).
+- Aufgabenplanung: die Modellauswahl nutzt dieselbe Katalogprojektion (Labels, Reihenfolge)
+  wie die übrigen Auswahlen, wird bei Katalogaktualisierung nachgezogen und behält eine
+  gespeicherte oder nicht gespeicherte Auswahl, auch wenn das Modell nicht mehr im Katalog steht.
+
+### Changed
+- Architektur-Paket 5 (A08/A09) umgesetzt.
+
 ## [1.30.9] - 2026-11-12 (unveröffentlicht)
 
 ### Fixed

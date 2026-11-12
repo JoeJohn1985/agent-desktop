@@ -50,6 +50,30 @@ function compactionCostWarning(policy, priceThreshold, contextSize) {
     : '';
 }
 
-const AutoCompactionPolicy = { defaultTokenThreshold, resolveCompactionPolicy, compactionCostWarning, normalizePricingKey, resolvePricingInfo };
+/**
+ * Gemeinsame fachliche Bewertung eines Compact-Ergebnisses für manuelle und
+ * automatische Komprimierung: completed | skipped | cancelled | failed.
+ * skipped (Backend hat bewusst nichts verdichtet) zählt nie als durchgeführt.
+ * @param {{success?: boolean, text?: string, error?: string}} result
+ * @returns {{status: 'completed'|'skipped'|'cancelled'|'failed', message: string}}
+ */
+function compactOutcome({ success = true, text, error } = {}) {
+  if (!success) {
+    const message = String(error || 'unbekannter Fehler');
+    return { status: /cancel|abgebrochen|aufmerksamkeit erforderlich/i.test(message) ? 'cancelled' : 'failed', message };
+  }
+  if (typeof text !== 'string' || !text.trim()) {
+    return { status: 'failed', message: 'Backend hat die Verdichtung nicht bestätigt.' };
+  }
+  if (/verdichtung übersprungen|nichts zu verdichten|nothing to compact/i.test(text)) {
+    return { status: 'skipped', message: text.trim() };
+  }
+  if (/unknown command|unbekannter befehl|(?:^|\n)\s*(?:error:|fehler:)|(?:command|befehl|compact|verdichtung)[^\n]*(?:unsupported|not supported|failed|fehlgeschlagen)/i.test(text)) {
+    return { status: 'failed', message: 'Backend hat die Verdichtung nicht bestätigt.' };
+  }
+  return { status: 'completed', message: text.trim() };
+}
+
+const AutoCompactionPolicy = { defaultTokenThreshold, resolveCompactionPolicy, compactionCostWarning, normalizePricingKey, resolvePricingInfo, compactOutcome };
 if (typeof module !== 'undefined' && module.exports) module.exports = AutoCompactionPolicy;
 if (typeof window !== 'undefined') globalThis.AutoCompactionPolicy = AutoCompactionPolicy;

@@ -33,7 +33,7 @@
   und Verlaufsload; fehlend/unlesbar/beschaedigt unterscheiden.
 - [ ] Paket 4: echten MCP-Laufzeitvertrag nachweisen, zentralen Sessionsnapshot
   anschliessen oder fehlende Capability explizit darstellen.
-- [ ] Paket 5: Compact-Ergebnisse vereinheitlichen und Aufgabenplanung
+- [x] Paket 5: Compact-Ergebnisse vereinheitlichen und Aufgabenplanung
   vollstaendig in Katalogdarstellung/-refresh aufnehmen.
 - [ ] Paket 6: gemeinsame Providerdeskriptoren/Parser, explizite Modulgrenzen
   und aktive Lintregeln; verbleibende Fachtestkopien abloesen.

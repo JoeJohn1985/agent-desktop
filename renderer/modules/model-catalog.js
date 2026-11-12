@@ -345,6 +345,28 @@ function refreshProviderModelSelectOptions(provider, sel) {
   sel.value = getDefaultModelForProvider(provider);
 }
 
+/**
+ * Füllt eine Modellauswahl aus derselben Katalogprojektion (IDs, Labels,
+ * Reihenfolge) und behält eine nicht gespeicherte oder gespeicherte Auswahl bei.
+ * Ist die Modell-ID nicht (mehr) im Katalog, bleibt sie als eigener Eintrag
+ * erhalten, statt stillschweigend durch ein anderes Modell ersetzt zu werden.
+ * @param {string} provider
+ * @param {HTMLSelectElement|null} sel
+ * @param {string} [wanted] - Gewünschte ID; Standard: aktueller Wert der Auswahl.
+ */
+function fillModelSelectKeepingValue(provider, sel, wanted = sel?.value) {
+  if (!sel) return;
+  const known = getModelsForProvider(provider).some(m => m.id === wanted);
+  sel.innerHTML = modelSelectOptionsHtml(provider, known ? wanted : null);
+  if (wanted && !known) {
+    const missing = document.createElement('option');
+    missing.value = wanted;
+    missing.textContent = `${wanted} (nicht im aktuellen Katalog)`;
+    sel.prepend(missing);
+  }
+  if (wanted) sel.value = wanted;
+}
+
 function renderProviderModelSelect(provider, sel) {
   if (!sel) return;
   refreshProviderModelSelectOptions(provider, sel);
@@ -428,6 +450,7 @@ function applyDynamicModels(provider, models, catalogRefresh = false) {
     ? document.getElementById('settProviderModel-copilot')
     : document.querySelector(`[data-provider-model-select="${provider}"]`));
   if (typeof refreshAutoCompactionModels === 'function') refreshAutoCompactionModels(provider);
+  if (provider === 'copilot' && typeof refreshScheduledModelSelect === 'function') refreshScheduledModelSelect();
 }
 
 /** Merge the CLI-reported Copilot models into the selectable list (via ACP). */

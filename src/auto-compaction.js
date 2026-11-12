@@ -1,7 +1,7 @@
 'use strict';
 
 const PROVIDERS = ['copilot', 'claude-code', 'claude-code-ssh', 'anthropic', 'gemini', 'openai', 'glm', 'ollama'];
-const { resolveCompactionPolicy, compactionCostWarning } = require('./auto-compaction-policy');
+const { resolveCompactionPolicy, compactionCostWarning, compactOutcome } = require('./auto-compaction-policy');
 
 function parseContextTokens(text) {
   const match = String(text || '').match(/([\d.,]+(?:[ \u00a0]\d{3})*)\s*([km]?)\s*\/\s*([\d.,]+(?:[ \u00a0]\d{3})*)\s*([km]?)\s*tokens/i);
@@ -151,18 +151,27 @@ function createAutoCompaction({ getClient, getSettings, send, getPriceThreshold 
       diagnose(tabId, 'compact-requested');
       send('agent:event', tabId, { type: 'session.auto_compaction', data: { status: 'started', percent, used: tokens?.used } });
       const compact = await client.silentCommand('/compact');
-      if (turn.blocked) throw new Error('Verdichtung abgebrochen oder Aufmerksamkeit erforderlich.');
-      if (typeof compact !== 'string' || !compact.trim()
-        || /verdichtung übersprungen|unknown command|unbekannter befehl|(?:^|\n)\s*(?:error:|fehler:)|(?:command|befehl|compact|verdichtung)[^\n]*(?:unsupported|not supported|failed|fehlgeschlagen)/i.test(compact)) {
-        throw new Error('Backend hat die Verdichtung nicht bestätigt.');
+      if (turn.blocked) {
+        send('agent:event', tabId, { type: 'session.auto_compaction', data: { status: 'cancelled', message: 'Verdichtung abgebrochen oder Aufmerksamkeit erforderlich.' } });
+        diagnose(tabId, 'cancelled');
+        return;
       }
+      const outcome = compactOutcome({ text: compact });
+      if (outcome.status === 'skipped') {
+        send('agent:event', tabId, { type: 'session.auto_compaction', data: { status: 'skipped', requested: true, reason: outcome.message } });
+        diagnose(tabId, 'skipped', { reason: 'backend-skipped' });
+        return;
+      }
+      if (outcome.status !== 'completed') throw new Error(outcome.message);
       const after = await client.silentCommand('/context');
       send('agent:event', tabId, { type: 'session.context_updated', data: { text: after } });
       send('agent:event', tabId, { type: 'session.auto_compaction', data: { status: 'completed' } });
       diagnose(tabId, 'completed');
     } catch (error) {
       log(`[auto-compact:tab${tabId}] ${error.message}`);
-      send('agent:event', tabId, { type: 'session.auto_compaction', data: { status: 'error', message: error.message } });
+      const outcome = compactOutcome({ success: false, error: error.message });
+      send('agent:event', tabId, { type: 'session.auto_compaction', data: outcome.status === 'cancelled'
+        ? { status: 'cancelled', message: error.message } : { status: 'error', message: error.message } });
     }
   }
 

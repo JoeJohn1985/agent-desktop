@@ -138,6 +138,21 @@ describe('Provider-Policy', () => {
   });
 });
 
+describe('compactOutcome (manuell und automatisch gleich)', () => {
+  const { compactOutcome } = require('../src/auto-compaction-policy');
+  test.each([
+    [{ success: true, text: 'Kontext verdichtet.' }, 'completed'],
+    [{ success: true, text: 'Verdichtung übersprungen (nichts zu tun)' }, 'skipped'],
+    [{ success: true, text: '' }, 'failed'],
+    [{ success: true, text: 'Unknown command /compact' }, 'failed'],
+    [{ success: false, error: 'Cancelled' }, 'cancelled'],
+    [{ success: false, error: 'Verdichtung abgebrochen oder Aufmerksamkeit erforderlich.' }, 'cancelled'],
+    [{ success: false, error: 'Timeout' }, 'failed'],
+  ])('%j -> %s', (input, status) => {
+    expect(compactOutcome(input).status).toBe(status);
+  });
+});
+
 describe('Abschlusskoordination', () => {
   test('Diagnose benennt fehlenden Abschluss ohne Antworttext zu protokollieren', async () => {
     const h = harness();
@@ -291,13 +306,23 @@ describe('Abschlusskoordination', () => {
     expect(h.events.filter(e => e.event?.data?.status === 'error')).toHaveLength(1);
     expect(h.commands().filter(c => c === '/compact').length).toBeLessThanOrEqual(1);
   });
-  test.each(['', 'Verdichtung übersprungen', 'Unknown command /compact'])('keine Erfolgsaussage bei "%s"', async response => {
+  test.each(['', 'Unknown command /compact'])('keine Erfolgsaussage bei "%s"', async response => {
     const h = harness();
     h.client.silentCommand.mockImplementation(async command => command === '/context' ? '(70%)' : response);
     await h.prompt();
     await h.drain();
     expect(h.events.some(e => e.event?.data?.status === 'completed')).toBe(false);
     expect(h.events.some(e => e.event?.data?.status === 'error')).toBe(true);
+  });
+  test('"Verdichtung übersprungen" ist skipped: weder completed noch Fehler', async () => {
+    const h = harness();
+    h.client.silentCommand.mockImplementation(async command => command === '/context' ? '(70%)' : 'Verdichtung übersprungen');
+    await h.prompt();
+    await h.drain();
+    const statuses = h.events.map(e => e.event?.data?.status).filter(Boolean);
+    expect(statuses).toContain('skipped');
+    expect(statuses).not.toContain('completed');
+    expect(statuses).not.toContain('error');
   });
   test('neuer Prompt und stille Befehle warten auf Compact, keine Compact-Schleife', async () => {
     const h = harness();

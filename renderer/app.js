@@ -1004,13 +1004,18 @@ async function runContextAction(actionId) {
       }
     } else if (actionId === 'compact') {
       const result = await window.desktop.chat.silentCommand(activeTabId, '/compact');
-      if (!result.success) {
-        showNotification('Compact fehlgeschlagen: ' + (result.error || 'unbekannter Fehler'), 'error');
-      } else {
+      const outcome = window.AutoCompactionPolicy.compactOutcome(result);
+      if (outcome.status === 'completed') {
         // /compact response may contain context info; also query explicitly
         const ctx = await window.desktop.chat.silentCommand(activeTabId, '/context', FAST_COMMAND_TIMEOUT_MS);
         if (ctx.success) updateContextButton(ctx.text);
         showNotification('Kontext komprimiert.', 'success');
+      } else if (outcome.status === 'skipped') {
+        showNotification('Compact übersprungen: ' + outcome.message, 'info');
+      } else if (outcome.status === 'cancelled') {
+        showNotification('Compact abgebrochen: ' + outcome.message, 'warning');
+      } else {
+        showNotification('Compact fehlgeschlagen: ' + outcome.message, 'error');
       }
     } else if (actionId === 'clear') {
       const result = await window.desktop.chat.silentCommand(activeTabId, '/clear', FAST_COMMAND_TIMEOUT_MS);
