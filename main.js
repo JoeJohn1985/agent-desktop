@@ -4,6 +4,7 @@ const os = require('os');
 const fs = require('fs');
 const { spawn } = require('child_process');
 const yaml = require('yaml');
+const ProviderRegistry = require('./src/provider-registry');
 const { createTrustedIPC, protectNavigation, openExternalURL } = require('./src/electron-security');
 const appDocumentPath = path.join(__dirname, 'renderer', 'index.html');
 const trustedIPC = createTrustedIPC(electronIpcMain, () => mainWindow, appDocumentPath);
@@ -151,7 +152,7 @@ let IMAGES_DIR = folderConfig.imagesDir || path.join(COPILOT_CWD, 'images');
  * skills there itself and an app-side index would just duplicate them.
  * @type {string[]}
  */
-const LAZY_CONTEXT_PROVIDERS = ['claude-code', 'anthropic', 'openai', 'glm', 'ollama'];
+const LAZY_CONTEXT_PROVIDERS = ProviderRegistry.LAZY_CONTEXT;
 
 /**
  * Providers that get their own ~/.agent-desktop/<provider>/instructions folder,
@@ -161,7 +162,7 @@ const LAZY_CONTEXT_PROVIDERS = ['claude-code', 'anthropic', 'openai', 'glm', 'ol
  * app-managed instructions mechanism for it would only add confusion.
  * @type {string[]}
  */
-const INSTRUCTIONS_PROVIDERS = ['anthropic', 'openai', 'glm', 'ollama'];
+const INSTRUCTIONS_PROVIDERS = ProviderRegistry.INSTRUCTIONS;
 
 /** Creates the per-provider skills/agents/instructions folders (if missing) so they show up on disk right away. */
 function ensureProviderContextDirs() {
@@ -550,7 +551,7 @@ async function runAgentPrompt(tabId, prompt, options, started) {
 
   // ACP-based backends: Copilot CLI and both Claude Code variants (local and
   // over SSH). Everything else is a direct-API backend.
-  const ACP_PROVIDERS = new Set(['copilot', 'claude-code', 'claude-code-ssh']);
+  const ACP_PROVIDERS = new Set(ProviderRegistry.ACP);
   if (!ACP_PROVIDERS.has(provider)) {
     return sendApiPrompt(tabId, prompt, { ...options, cwd, provider, existing: client }, started);
   }
@@ -690,7 +691,7 @@ function resolveInstructions(provider) {
 async function sendApiPrompt(tabId, prompt, options, started) {
   const { provider, cwd } = options;
   // Ollama runs locally and needs no API key.
-  const KEYLESS_PROVIDERS = new Set(['ollama']);
+  const KEYLESS_PROVIDERS = new Set(ProviderRegistry.KEYLESS);
   const apiKey = secureStore.getKey(provider);
   if (!apiKey && !KEYLESS_PROVIDERS.has(provider)) {
     throw new Error(`Kein API-Key für ${provider} hinterlegt. Bitte in den Einstellungen unter „API-Provider" eintragen.`);
@@ -1147,7 +1148,7 @@ ipcMain.handle('providers:listModels', async (_event, provider, baseURL) => {
       return { ok: true, models };
     }
     const modelDiscovery = require('./src/model-discovery');
-    const KEYLESS_PROVIDERS = new Set(['ollama']);
+    const KEYLESS_PROVIDERS = new Set(ProviderRegistry.KEYLESS);
     const apiKey = secureStore.getKey(provider);
     if (!apiKey && !KEYLESS_PROVIDERS.has(provider)) {
       return { ok: false, reason: 'no-key', models: [] };

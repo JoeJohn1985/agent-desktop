@@ -172,8 +172,8 @@ const PROVIDER_ICON = '🔌';
 
 // Maturity markers per provider. Beta = tested but not final; Alpha = untested.
 // Copilot is the primary, fully-tested provider and carries no badge.
-const BETA_PROVIDERS = new Set(['gemini']);
-const ALPHA_PROVIDERS = new Set(['anthropic', 'openai', 'glm', 'ollama', 'claude-code-ssh']);
+const BETA_PROVIDERS = new Set(ProviderRegistry.BETA);
+const ALPHA_PROVIDERS = new Set(ProviderRegistry.ALPHA);
 
 /** Maturity badge (Alpha/Beta) HTML for a provider, or '' for none. */
 function providerStageBadge(provider) {
@@ -387,9 +387,7 @@ const _dynamicModels = {};
 let _hasFreshCopilotCatalog = false;
 
 /** Default cost tier for freshly-discovered models, by provider. */
-const PROVIDER_DEFAULT_TIER = {
-  copilot: 'aic', 'claude-code': 'sub', 'claude-code-ssh': 'sub', ollama: 'free', anthropic: 'paid', openai: 'paid', gemini: 'paid', glm: 'paid',
-};
+const PROVIDER_DEFAULT_TIER = ProviderRegistry.DEFAULT_TIER;
 // tierForDiscoveredModel() itself lives in renderer-logic.js (pure, unit-tested;
 // destructured from window.RendererLogic near the other usage-display helpers below).
 
@@ -522,11 +520,11 @@ async function refreshProviderModels(provider) {
 
 /** Discover models for every direct-API provider that has a key (or is keyless). */
 async function refreshAllProviderModels() {
-  const KEYLESS = new Set(['ollama']);
+  const KEYLESS = new Set(ProviderRegistry.KEYLESS);
   let status = null;
   try { status = await desktop.providers.status(); } catch (_) { /* ignore */ }
   const keyed = (status && status.keyed) || {};
-  for (const p of ['anthropic', 'gemini', 'openai', 'glm', 'ollama']) {
+  for (const p of ProviderRegistry.KEY_STORING) {
     if (KEYLESS.has(p) || keyed[p]) refreshProviderModels(p);
   }
 }
@@ -649,7 +647,7 @@ function selectModelForTab(tabId, modelId, effort) {
   updateModelSelectBtn(tabId);
 }
 
-const PROVIDER_SHORT = { copilot: 'Copilot', 'claude-code': 'Claude Code', 'claude-code-ssh': 'CC (SSH)', anthropic: 'Anthropic', gemini: 'Gemini', openai: 'OpenAI', ollama: 'Ollama', glm: 'GLM' };
+const PROVIDER_SHORT = ProviderRegistry.SHORT;
 
 /** Inline brand-icon HTML for a provider (via provider-icons.js). */
 function providerIconHtml(provider, cls) {
@@ -756,7 +754,7 @@ const PROVIDER_FEATURE_META = [
 ];
 
 // Providers shown as columns in the feature matrix (order matters).
-const PROVIDER_MATRIX_ORDER = ['copilot', 'claude-code', 'claude-code-ssh', 'anthropic', 'openai', 'gemini', 'glm', 'ollama'];
+const PROVIDER_MATRIX_ORDER = ProviderRegistry.ALL;
 
 /** Whether a provider supports a given app feature (default true if unknown). */
 function providerSupports(provider, feature) {

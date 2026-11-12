@@ -19,6 +19,7 @@ test('real header and sidebar rename share durable session identity in the brows
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setContent('<div id="tabBar"><button id="btnAddTab">+</button></div><div id="sessionList"></div>');
+  await page.addScriptTag({ path: path.join(root, 'src', 'provider-registry.js') });
   await page.addScriptTag({ path: path.join(root, 'src', 'session-metadata.js') });
   await page.addScriptTag({ content: `
     let _prefs = { namedSessions: { one: { name: 'Old', provider: 'copilot' } } };

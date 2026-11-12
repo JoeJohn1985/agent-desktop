@@ -1,6 +1,6 @@
 'use strict';
 
-const PROVIDERS = ['copilot', 'claude-code', 'claude-code-ssh', 'anthropic', 'gemini', 'openai', 'glm', 'ollama'];
+const PROVIDERS = require('./provider-registry').ALL;
 const { resolveCompactionPolicy, compactionCostWarning, compactOutcome } = require('./auto-compaction-policy');
 const { parseContextTokens, parseContextPercent } = require('./context-usage');
 

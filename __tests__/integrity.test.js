@@ -60,7 +60,7 @@ describe('Copilot ACP MCP configuration', () => {
       newSession: jest.fn(), prompt: jest.fn().mockResolvedValue(),
     };
     const send = vm.runInNewContext(`(${promptSource})`, {
-      require: mainRequire,
+      require: mainRequire, ProviderRegistry: require('../src/provider-registry'),
       scheduledTabs: new Map(),
       backends: new Map([['tab', backend]]),
       appMcp: { revision: 2, getCopilotMcpConfig: jest.fn().mockResolvedValue(bridgeConfig) },
@@ -91,7 +91,7 @@ describe('Copilot ACP MCP configuration', () => {
     const getAcpMcpServers = jest.fn().mockResolvedValue([{ name: 'native-server' }]);
     const backends = new Map();
     const sendAgentPrompt = vm.runInNewContext(`(${promptSource})`, {
-      require: mainRequire,
+      require: mainRequire, ProviderRegistry: require('../src/provider-registry'),
       scheduledTabs: new Map(),
       AcpClient,
       getAcpMcpServers,

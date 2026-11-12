@@ -79,7 +79,7 @@ test('scheduled ACP prompts reuse MCP but cannot enable auto-approval or crash r
   };
   const getCopilotMcpConfig = jest.fn().mockResolvedValue('app-mcp.json');
   const send = vm.runInNewContext(`(${prompt})`, {
-    require: mainRequire,
+    require: mainRequire, ProviderRegistry: require('../src/provider-registry'),
     scheduledTabs: new Map([[7, { id: 'run' }]]), backends: new Map([[7, client]]),
     appMcp: { revision: 1, getCopilotMcpConfig },
     COPILOT_CWD: 'C:\\project', COPILOT_BIN: 'copilot',
@@ -102,7 +102,7 @@ test('only runs started with auto mode use allow-all, and the scheduler tools st
   };
   const getCopilotMcpConfig = jest.fn().mockResolvedValue('app-mcp.json');
   const send = vm.runInNewContext(`(${prompt})`, {
-    require: mainRequire,
+    require: mainRequire, ProviderRegistry: require('../src/provider-registry'),
     scheduledTabs: new Map([[7, { id: 'run', autoApprove: true }]]), backends: new Map([[7, client], [8, client]]),
     appMcp: { revision: 1, getCopilotMcpConfig },
     COPILOT_CWD: 'C:\\project', COPILOT_BIN: 'copilot',

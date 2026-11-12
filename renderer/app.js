@@ -313,7 +313,7 @@ function saveSetting(key, value) {
 // Providers that get their own, fully independent "Verbotene Shell-Tools"
 // list — see the denylist flag in PROVIDER_CAPABILITIES for why Gemini/Claude
 // Code are excluded.
-const DENYLIST_PROVIDERS = ['copilot', 'anthropic', 'openai', 'glm', 'ollama'];
+const DENYLIST_PROVIDERS = ProviderRegistry.DENYLIST;
 
 /**
  * One-shot migration from the old flat, single global `deniedTools` list to

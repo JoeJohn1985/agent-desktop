@@ -86,6 +86,7 @@ export default [
         AutoCompactionPolicy: 'readonly',
         ContextUsage: 'readonly',
         SessionMetadata: 'readonly',
+        ProviderRegistry: 'readonly',
         copilot: 'readonly',
         marked: 'readonly',
         DOMPurify: 'readonly',

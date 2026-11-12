@@ -35,14 +35,14 @@
   anschliessen oder fehlende Capability explizit darstellen.
 - [x] Paket 5: Compact-Ergebnisse vereinheitlichen und Aufgabenplanung
   vollstaendig in Katalogdarstellung/-refresh aufnehmen.
-- [ ] Paket 6 (teilweise, 1.30.13): gemeinsame Providerdeskriptoren/Parser, explizite Modulgrenzen
+- [ ] Paket 6 (teilweise, 1.30.14): gemeinsame Providerdeskriptoren/Parser, explizite Modulgrenzen
   und aktive Lintregeln; verbleibende Fachtestkopien abloesen.
   Erledigt: Kontext-Parser und Preisschluessel je einmal (A11), toter `frontend-helpers` samt
   Testkopie entfernt (A07), `no-undef`/`no-redeclare` im Renderer aktiv mit Test gegen doppelte
-  Top-Level-Namen (A10), Vertragstest fuer Provider-Registrierungen (A11).
-  Offen: gemeinsamer Providerdeskriptor als eine Quelle statt gepruefter Listen; explizite
-  Exporte/Imports statt gemeinsamem Skript-Scope; `no-unused-vars` im Renderer; kopierte
-  Renderfunktionen in einzelnen Testdateien (z. B. sidebar-sections-visibility).
+  Top-Level-Namen (A10), Providerdeskriptor `src/provider-registry.js` als einzige Quelle fuer
+  Main-Prozess und Renderer inkl. Vertragstest (A11).
+  Offen: explizite Exporte/Imports statt gemeinsamem Skript-Scope; `no-unused-vars` im Renderer;
+  kopierte Renderfunktionen in einzelnen Testdateien (z. B. sidebar-sections-visibility).
 - [x] Paket 7: Windows-/UI-/Paket-Smokes und reale Architekturvertraege.
 
 ## Tests

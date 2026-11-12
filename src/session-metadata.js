@@ -5,7 +5,7 @@
 })(typeof globalThis === 'object' ? globalThis : this, function () {
   'use strict';
 
-  const PROVIDERS = new Set(['copilot', 'claude-code', 'claude-code-ssh', 'anthropic', 'gemini', 'openai', 'glm', 'ollama']);
+  const PROVIDERS = new Set((typeof module === 'object' && module.exports ? require('./provider-registry') : globalThis.ProviderRegistry).ALL);
   const object = value => value && typeof value === 'object' && !Array.isArray(value);
   const copy = value => JSON.parse(JSON.stringify(value));
 

@@ -12,7 +12,7 @@ const { app, safeStorage } = require('electron');
 
 // Providers that may store an API key. GLM needs a key too; Ollama is keyless
 // but listed so providers:status reports it consistently. (Copilot uses the CLI.)
-const KNOWN_PROVIDERS = ['anthropic', 'gemini', 'openai', 'glm', 'ollama'];
+const KNOWN_PROVIDERS = require('./provider-registry').KEY_STORING;
 
 let _filePath = null;
 

@@ -24,6 +24,7 @@ function harness(preferences = {}) {
     escapeHtml: value => value,
     escapeAttr: value => value,
     activeTabId: 'tab-1',
+    ProviderRegistry: require('../src/provider-registry'),
   });
   vm.runInContext(source, context);
   vm.runInContext('updateModelSelectBtn = () => {};', context);

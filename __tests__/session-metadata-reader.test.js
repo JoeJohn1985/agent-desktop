@@ -62,7 +62,7 @@ test('Main passes explicit provider identity into the API backend options', asyn
   const client = { state: 'ready', sessionId: 'api-one', prompt: jest.fn().mockResolvedValue(undefined) };
   const createApiBackend = jest.fn().mockReturnValue(client);
   const context = vm.createContext({
-    require: () => ({}), secureStore: { getKey: () => 'test-key' },
+    require: () => ({}), ProviderRegistry: require('../src/provider-registry'), secureStore: { getKey: () => 'test-key' },
     needsContextInjection: () => false, backends: new Map(), createApiBackend,
     sendToRenderer: jest.fn(), console,
   });

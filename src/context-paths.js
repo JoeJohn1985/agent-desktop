@@ -28,7 +28,7 @@ const PROJECT_DIR_NAME = '.agent-desktop';
  *   correct here rather than misleading: listing the LOCAL machine's skills
  *   would show files the remote agent can't actually see.
  */
-const UNSUPPORTED_PROVIDERS = new Set(['gemini', 'claude-code-ssh']);
+const UNSUPPORTED_PROVIDERS = new Set(require('./provider-registry').CONTEXT_UNSUPPORTED);
 
 /**
  * Provider ids reaching the generic (non-copilot/claude-code) branch below get

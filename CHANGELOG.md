@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.30.14] - 2026-11-12 (unveröffentlicht)
+
+### Changed
+- Neue einzige Quelle für Provider-Stammdaten (`src/provider-registry.js`: IDs, Kurznamen, Standardtarif,
+  Reifegrad, Fähigkeiten). Main-Prozess, Komprimierung, Kontextlisten, Schlüsselspeicher, Sessionmetadaten
+  und Renderer leiten ihre Listen daraus ab; ein Vertragstest verhindert neue Provider-Literale.
+
 ## [1.30.13] - 2026-11-12 (unveröffentlicht)
 
 ### Changed
