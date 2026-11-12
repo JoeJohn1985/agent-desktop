@@ -5,6 +5,10 @@ function defaultTokenThreshold(priceThreshold) {
   return Math.max(1, Math.round(priceThreshold * 0.88 / step) * step);
 }
 
+/**
+ * Kanonischer Schlüssel für Modell-/Preisnamen (Punkte, Bindestriche, Leerzeichen und
+ * Providerpräfixe egal). Die einzige Implementierung: pricing-source und renderer-logic nutzen sie.
+ */
 function normalizePricingKey(id) {
   return String(id || '').toLowerCase().split('/').pop().trim()
     .replace(/\[\^[^\]]+\]/g, '').replace(/\(\s*preview\s*\)/g, '')

@@ -17,17 +17,7 @@ const LITELLM_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // refresh fallback weekly
 const FETCH_TIMEOUT_MS = 15_000;
 
 /** Canonicalize labels and ids so dots, hyphens, spaces, and provider prefixes match. */
-function normalizeKey(id) {
-  return String(id || '')
-    .toLowerCase()
-    .split('/')
-    .pop()
-    .trim()
-    .replace(/\[\^[^\]]+\]/g, '')
-    .replace(/\(\s*preview\s*\)/g, '')
-    .replace(/\bmode\b/g, '')
-    .replace(/[^a-z0-9]/g, '');
-}
+const { normalizePricingKey: normalizeKey } = require('./auto-compaction-policy');
 
 function round6(n) {
   return Math.round(n * 1e6) / 1e6;

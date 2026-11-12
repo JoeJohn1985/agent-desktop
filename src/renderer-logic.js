@@ -587,17 +587,10 @@ function parseUsageRequests(text) {
 // normalized-key → USD-per-1M maps.
 let _dynamicPricing = { copilot: {}, fallback: {} };
 
-/** Keep in sync with pricing-source.normalizeKey so model names and ids match. */
+/** Shared with pricing-source and auto-compaction-policy (one implementation: normalizePricingKey). */
 function normalizeModelKey(id) {
-  return String(id || '')
-    .toLowerCase()
-    .split('/')
-    .pop()
-    .trim()
-    .replace(/\[\^[^\]]+\]/g, '')
-    .replace(/\(\s*preview\s*\)/g, '')
-    .replace(/\bmode\b/g, '')
-    .replace(/[^a-z0-9]/g, '');
+  const policy = typeof require === 'function' ? require('./auto-compaction-policy') : globalThis.AutoCompactionPolicy;
+  return policy.normalizePricingKey(id);
 }
 
 function normalizePricingMap(map) {

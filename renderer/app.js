@@ -64,9 +64,7 @@ window.addEventListener('unhandledrejection', (e) => {
 
 // ── Path Helper ──────────────────────────────────────────────
 function shortenPath(p) {
-  if (!p || !userHomeDir) return p || '';
-  const homeEscaped = userHomeDir.replace(/[\\/]+/g, '\\\\');
-  return p.replace(new RegExp(homeEscaped, 'gi'), '~\\');
+  return window.RendererLogic.shortenPath(p, userHomeDir);
 }
 
 // ── Auto-Scroll (per-tab) ──────────────────────────────────
@@ -931,11 +929,7 @@ const CONTEXT_ACTIONS = [
 ];
 
 function parseContextPercent(text) {
-  const source = String(text || '');
-  const m = source.match(/\((\d+(?:[.,]\d+)?)%\)/)
-    || source.match(/(?:context|kontext)[^\n]*?\b(\d+(?:[.,]\d+)?)%/i);
-  const value = m ? Number(m[1].replace(',', '.')) : null;
-  return value != null && value >= 0 && value <= 100 ? value : null;
+  return ContextUsage.parseContextPercent(text);
 }
 
 function getContextTierWarning(text, provider) {

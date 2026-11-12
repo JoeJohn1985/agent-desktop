@@ -13,7 +13,7 @@ test('context diagnostics warn once per fallback and keep the measured window vi
   const context = vm.createContext({
     tabs: new Map([[1, tab]]), activeTabId: 1,
     document: { getElementById: () => btn },
-    getTabProvider: t => t.provider, showNotification,
+    getTabProvider: t => t.provider, showNotification, ContextUsage: require('../src/context-usage'),
   });
   vm.runInContext(section, context);
   const fallback = 'GitHub Copilot • GPT-6.1 Sol · 23k/272k tokens (8%)';

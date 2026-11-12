@@ -1,5 +1,25 @@
 # Changelog
 
+## [1.30.13] - 2026-11-12 (unveröffentlicht)
+
+### Changed
+- Kontext-Parser (`parseContextPercent`/`parseContextTokens`) existiert nur noch einmal
+  (`src/context-usage.js`) und wird von Main-Prozess und Renderer genutzt.
+- Preisschlüssel-Normalisierung existiert nur noch einmal (`normalizePricingKey`);
+  `pricing-source` und `renderer-logic` verwenden sie. `shortenPath` im Renderer nutzt `RendererLogic`.
+- Renderer-Lint: `no-undef` und `no-redeclare` sind aktiv. Die Globals werden automatisch aus den
+  Top-Level-Deklarationen aller Rendererdateien abgeleitet; ein neuer Test verhindert doppelte
+  Top-Level-Namen und nicht eingebundene Module.
+- Vertragstest `provider-descriptors`: Provider-Listen in Main-Prozess und Renderer müssen gleich vollständig sein.
+
+### Removed
+- `src/frontend-helpers.js` und `__tests__/frontend-helpers.test.js`: tote Testkopie; die produktiven
+  Funktionen in `renderer-logic` sind weiterhin getestet.
+
+### Notes
+- Architektur-Paket 6 (A07/A10/A11) ist nur teilweise umgesetzt; die offenen Teile stehen in
+  `specs/changes/architecture-remediation/tasks.md`.
+
 ## [1.30.12] - 2026-11-12 (unveröffentlicht)
 
 ### Added
