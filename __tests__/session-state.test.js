@@ -22,7 +22,7 @@ function harness(prefs = {}) {
     dispatchEvent: jest.fn(),
   };
   const context = vm.createContext({
-    _prefs: structuredClone(prefs), _prefsSaveTimer: null, _prefsWriteQueue: Promise.resolve(),
+    _prefs: structuredClone(prefs), _prefsLoadFailed: false, _prefsSaveTimer: null, _prefsWriteQueue: Promise.resolve(),
     window: { SessionMetadata }, document, crypto: { randomUUID: () => 'draft-unique' },
     CustomEvent: class { constructor(type) { this.type = type; } },
     tabs: new Map(), activeTabId: 'a', console: { warn: jest.fn() },

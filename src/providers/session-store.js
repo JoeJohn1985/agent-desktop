@@ -51,7 +51,38 @@ function load(sessionId, { strict = false } = {}) {
 }
 
 function remove(sessionId) {
-  try { fs.unlinkSync(fileFor(sessionId)); } catch (_) { /* ignore */ }
+  try {
+    fs.unlinkSync(fileFor(sessionId));
+    return { ok: true, removed: true };
+  } catch (e) {
+    if (e.code === 'ENOENT') return { ok: true, removed: false };
+    return { ok: false, error: e.message || String(e) };
+  }
 }
 
-module.exports = { save, load, remove };
+/**
+ * Wie load, unterscheidet aber fehlend, unlesbar und beschädigt. Eine
+ * beschädigte Datei wird vor jedem späteren Speichern unter derselben ID als
+ * `.corrupt-<zeit>` gesichert, damit sie nicht stillschweigend überschrieben wird.
+ * @returns {{ok:true, data:Object}|{ok:false, error:{code:'not_found'|'unreadable'|'corrupt', message:string}}}
+ */
+function loadResult(sessionId) {
+  const file = fileFor(sessionId);
+  let raw;
+  try {
+    raw = fs.readFileSync(file, 'utf-8');
+  } catch (e) {
+    if (e.code === 'ENOENT') return { ok: false, error: { code: 'not_found', message: 'Für diese Session gibt es keinen gespeicherten Verlauf.' } };
+    return { ok: false, error: { code: 'unreadable', message: 'Der Verlauf konnte nicht gelesen werden: ' + (e.message || e) } };
+  }
+  try {
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object' || Array.isArray(data)) throw new SyntaxError('kein Objekt');
+    return { ok: true, data };
+  } catch (_) {
+    try { fs.copyFileSync(file, `${file}.corrupt-${Date.now()}`); } catch (_e) { /* best effort */ }
+    return { ok: false, error: { code: 'corrupt', message: 'Der gespeicherte Verlauf ist beschädigt. Eine Kopie der Datei wurde gesichert.' } };
+  }
+}
+
+module.exports = { save, load, loadResult, remove };

@@ -188,11 +188,11 @@ contextBridge.exposeInMainWorld('desktop', {
     readPlan: (id) => ipcRenderer.invoke('sessions:readPlan', id),
     /** @ipc sessions:readRecentMessages @param {string} id - Session ID @returns {Promise<Array>} Last 5 messages */
     readRecentMessages: (id) => ipcRenderer.invoke('sessions:readRecentMessages', id),
-    /** @ipc sessions:readAllMessages — Full chronological history. @param {string} id @returns {Promise<Array>} */
+    /** @ipc sessions:readAllMessages — Full chronological history. @param {string} id @returns {Promise<{ok:boolean,messages?:Array,skipped?:number,error?:{code:string,message:string}}>} */
     readAllMessages: (id) => ipcRenderer.invoke('sessions:readAllMessages', id),
     /** @ipc sessions:readClaudeCodeTranscript — Full history from Claude Code's own transcript. @param {string} cwd @param {string} id @returns {Promise<Array>} */
     readClaudeCodeTranscript: (cwd, id) => ipcRenderer.invoke('sessions:readClaudeCodeTranscript', cwd, id),
-    /** @ipc sessions:delete @param {string} id - Session ID @returns {Promise<boolean>} */
+    /** @ipc sessions:delete @param {string} id - Session ID @returns {Promise<{ok:boolean,status?:string,error?:{code:string,message:string}}>} */
     delete: (id) => ipcRenderer.invoke('sessions:delete', id),
   },
 
@@ -286,6 +286,8 @@ contextBridge.exposeInMainWorld('desktop', {
   preferences: {
     /** @ipc preferences:read @returns {Promise<Object>} Current preferences merged with defaults */
     read: () => ipcRenderer.invoke('preferences:read'),
+    /** @ipc preferences:status @returns {Promise<{code:string, quarantined?:string|null}>} ok | restored_from_backup | corrupt */
+    status: () => ipcRenderer.invoke('preferences:status'),
     /** @ipc preferences:write @param {Object} prefs - Preferences to persist @returns {Promise<boolean>} */
     write: (prefs) => ipcRenderer.invoke('preferences:write', prefs),
   },

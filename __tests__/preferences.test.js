@@ -22,6 +22,32 @@ describe('Preferences Manager', () => {
 
   // ── read() ─────────────────────────────────────────────────
 
+  describe('Lesefehler', () => {
+    test('beschädigte Datei ohne Backup wird gesichert und als corrupt gemeldet', () => {
+      fs.writeFileSync(prefsPath, '{kaputt', 'utf-8');
+      expect(mgr.read()).toEqual(PREFS_DEFAULTS);
+      mgr.read();
+      const copies = fs.readdirSync(tempDir).filter(f => f.includes('.corrupt-'));
+      expect(copies).toHaveLength(1);
+      expect(fs.readFileSync(path.join(tempDir, copies[0]), 'utf-8')).toBe('{kaputt');
+      expect(mgr.status()).toMatchObject({ code: 'corrupt' });
+    });
+
+    test('Wiederherstellung aus Backup wird gemeldet', () => {
+      fs.writeFileSync(prefsPath, '{kaputt', 'utf-8');
+      fs.writeFileSync(prefsPath + '.bak', JSON.stringify({ theme: 'light' }), 'utf-8');
+      expect(mgr.read().theme).toBe('light');
+      expect(mgr.status().code).toBe('restored_from_backup');
+    });
+
+    test('write ersetzt das letzte gute Backup nicht durch eine beschädigte Datei', () => {
+      fs.writeFileSync(prefsPath + '.bak', JSON.stringify({ theme: 'light' }), 'utf-8');
+      fs.writeFileSync(prefsPath, '{kaputt', 'utf-8');
+      mgr.write({ theme: 'dark' });
+      expect(JSON.parse(fs.readFileSync(prefsPath + '.bak', 'utf-8'))).toEqual({ theme: 'light' });
+    });
+  });
+
   describe('read()', () => {
     test('gibt Defaults zurück wenn Datei nicht existiert', () => {
       const result = mgr.read();

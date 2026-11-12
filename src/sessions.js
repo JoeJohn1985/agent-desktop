@@ -151,31 +151,51 @@ function extractMessageContent(rawContent) {
  * @returns {Array<{role: string, content: string, timestamp: string}>}
  */
 function readAllMessages(sessionDir, limit = 1000) {
-  const eventsPath = path.join(sessionDir, 'events.jsonl');
-  if (!fs.existsSync(eventsPath)) return [];
-  try {
-    const content = fs.readFileSync(eventsPath, 'utf-8');
-    const messages = [];
-    for (const line of content.split('\n')) {
-      const trimmed = line.trim();
-      if (!trimmed) continue;
-      try {
-        const event = JSON.parse(trimmed);
-        if (event.type === 'user.message' || event.type === 'assistant.message') {
-          const role = event.type === 'user.message' ? 'user' : 'assistant';
-          messages.push({
-            role,
-            content: extractMessageContent(event.data && event.data.content),
-            timestamp: event.timestamp || '',
-          });
-        }
-      } catch (_) { /* skip malformed lines */ }
-    }
-    return limit > 0 && messages.length > limit ? messages.slice(-limit) : messages;
-  } catch (e) {
-    console.warn('[sessions:readAllMessages] Fehler:', e.message || e);
-    return [];
-  }
+  const result = readAllMessagesResult(sessionDir, limit);
+  return result.ok ? result.messages : [];
 }
 
-module.exports = { readCheckpoints, readPlan, readRecentMessages, readAllMessages, extractMessageContent };
+/**
+ * Wie readAllMessages, unterscheidet aber fehlenden, unlesbaren und
+ * beschädigten Verlauf, damit ein Fehler nie als leerer Erfolg erscheint.
+ * Einzelne defekte Zeilen werden übersprungen und gezählt (`skipped`);
+ * "corrupt" gilt nur, wenn keine einzige Zeile lesbar ist.
+ * @returns {{ok:true, messages:Array, skipped:number}|{ok:false, error:{code:'not_found'|'unreadable'|'corrupt', message:string}}}
+ */
+function readAllMessagesResult(sessionDir, limit = 1000) {
+  const eventsPath = path.join(sessionDir, 'events.jsonl');
+  let content;
+  try {
+    content = fs.readFileSync(eventsPath, 'utf-8');
+  } catch (e) {
+    if (e.code === 'ENOENT') {
+      return { ok: false, error: { code: 'not_found', message: 'Für diese Session gibt es keinen gespeicherten Verlauf.' } };
+    }
+    console.warn('[sessions:readAllMessages] Fehler:', e.message || e);
+    return { ok: false, error: { code: 'unreadable', message: 'Der Verlauf konnte nicht gelesen werden: ' + (e.message || e) } };
+  }
+  const messages = [];
+  let parsed = 0;
+  let skipped = 0;
+  for (const line of content.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      const event = JSON.parse(trimmed);
+      parsed++;
+      if (event.type === 'user.message' || event.type === 'assistant.message') {
+        messages.push({
+          role: event.type === 'user.message' ? 'user' : 'assistant',
+          content: extractMessageContent(event.data && event.data.content),
+          timestamp: event.timestamp || '',
+        });
+      }
+    } catch (_) { skipped++; }
+  }
+  if (parsed === 0 && skipped > 0) {
+    return { ok: false, error: { code: 'corrupt', message: 'Der gespeicherte Verlauf ist beschädigt und konnte nicht gelesen werden.' } };
+  }
+  return { ok: true, messages: limit > 0 && messages.length > limit ? messages.slice(-limit) : messages, skipped };
+}
+
+module.exports = { readCheckpoints, readPlan, readRecentMessages, readAllMessages, readAllMessagesResult, extractMessageContent };

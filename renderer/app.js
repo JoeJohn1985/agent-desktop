@@ -207,18 +207,32 @@ const THEMES = ['light', 'dark'];
 // ── Preferences (file-based persistence) ────────────────────
 /** @type {Object<string, *>} In-memory cache of user preferences (file-backed). */
 let _prefs = {};
+let _prefsLoadFailed = false;
 
 /**
  * Load all user preferences from the main process file store into memory.
+ * Schlägt das Laden fehl, werden keine Einstellungen zurückgeschrieben.
  * @returns {Promise<void>}
  */
 async function loadPreferences() {
   try {
     _prefs = await desktop.preferences.read() || {};
+    _prefsLoadFailed = false;
   } catch (e) {
     console.warn('[prefs] Laden fehlgeschlagen:', e.message);
     _prefs = {};
+    _prefsLoadFailed = true;
+    showNotification('Einstellungen konnten nicht geladen werden. Sie werden nicht überschrieben.', 'error');
+    return;
   }
+  try {
+    const status = await desktop.preferences.status?.();
+    if (status?.code === 'restored_from_backup') {
+      showNotification('Die Einstellungen waren beschädigt und wurden aus dem Backup wiederhergestellt.', 'error');
+    } else if (status?.code === 'corrupt') {
+      showNotification('Die Einstellungen waren beschädigt und wurden zurückgesetzt. Die beschädigte Datei wurde gesichert.', 'error');
+    }
+  } catch (_) { /* Statusabfrage ist nur ein Hinweis */ }
 }
 
 /**
@@ -240,6 +254,7 @@ function _flushPrefs(transform = prefs => prefs, onSaved = () => {}) {
   if (_prefsSaveTimer) { clearTimeout(_prefsSaveTimer); _prefsSaveTimer = null; }
   const write = async () => {
     try {
+      if (_prefsLoadFailed) throw new Error('Einstellungen wurden nicht geladen');
       const saved = await desktop.preferences.write(transform(JSON.parse(JSON.stringify(_prefs))));
       if (saved !== true) throw new Error('Einstellungen konnten nicht gespeichert werden');
       onSaved();

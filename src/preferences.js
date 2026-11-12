@@ -26,6 +26,19 @@ function createPreferencesManager(prefsPath) {
     } catch (_e) { /* best effort */ }
   }
 
+  let lastStatus = { code: 'ok' };
+  let quarantinedPath = null;
+
+  function quarantine() {
+    if (quarantinedPath) return quarantinedPath;
+    const target = `${prefsPath}.corrupt-${Date.now()}`;
+    try { fs.copyFileSync(prefsPath, target); quarantinedPath = target; return target; } catch (_e) { return null; }
+  }
+
+  function isValidFile(file) {
+    try { JSON.parse(fs.readFileSync(file, 'utf-8')); return true; } catch (_e) { return false; }
+  }
+
   function read() {
     if (!fs.existsSync(prefsPath)) return { ...PREFS_DEFAULTS };
     try {
@@ -38,25 +51,33 @@ function createPreferencesManager(prefsPath) {
       }
       return prefs;
     } catch (_e) {
+      const quarantined = quarantine();
       // Try to restore from backup
       if (fs.existsSync(bakPath)) {
         try {
           const bak = JSON.parse(fs.readFileSync(bakPath, 'utf-8'));
           ensureDir();
           fs.writeFileSync(prefsPath, JSON.stringify(bak, null, 2), 'utf-8');
+          lastStatus = { code: 'restored_from_backup', quarantined };
           return bak;
         } catch (_e2) { /* backup also corrupt */ }
       }
+      lastStatus = { code: 'corrupt', quarantined };
       return { ...PREFS_DEFAULTS };
     }
+  }
+
+  /** Schwerster Lesebefund seit Start: ok | restored_from_backup | corrupt (mit Pfad der gesicherten Kopie). */
+  function status() {
+    return lastStatus;
   }
 
   function write(prefs) {
     try {
       validatePolicies(prefs?.settings?.autoCompaction);
       ensureDir();
-      // Create backup of current file before overwriting
-      if (fs.existsSync(prefsPath)) {
+      // Nur ein lesbarer Stand wird zum Backup; eine beschädigte Datei darf das letzte gute Backup nicht ersetzen.
+      if (fs.existsSync(prefsPath) && isValidFile(prefsPath)) {
         try { fs.copyFileSync(prefsPath, bakPath); } catch (_e) {}
       }
       fs.writeFileSync(prefsPath, JSON.stringify(prefs, null, 2), 'utf-8');
@@ -96,7 +117,7 @@ function createPreferencesManager(prefsPath) {
     }
   }
 
-  return { read, write, migrateFromIfExists, prefsPath };
+  return { read, write, status, migrateFromIfExists, prefsPath };
 }
 
 module.exports = { createPreferencesManager, PREFS_DEFAULTS };

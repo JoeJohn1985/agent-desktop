@@ -29,7 +29,7 @@
 
 - [ ] Paket 2: Todo-/MCP-Loader und Kontextaktionen mit festen Zielen und
   Generationenschutz einschliesslich Mutationen absichern.
-- [ ] Paket 3: einheitliche Fehlerergebnisse fuer Preferences, Sessiondelete
+- [x] Paket 3: einheitliche Fehlerergebnisse fuer Preferences, Sessiondelete
   und Verlaufsload; fehlend/unlesbar/beschaedigt unterscheiden.
 - [ ] Paket 4: echten MCP-Laufzeitvertrag nachweisen, zentralen Sessionsnapshot
   anschliessen oder fehlende Capability explizit darstellen.

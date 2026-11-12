@@ -23,7 +23,7 @@ if (process.platform === 'linux') {
   app.commandLine.appendSwitch('class', 'agent-desktop');
 }
 const { stripAnsi, safeSessionPath: _safeSessionPath, builtinSkillIcon, userSkillIcon } = require('./src/utils');
-const { readCheckpoints, readPlan, readRecentMessages, readAllMessages } = require('./src/sessions');
+const { readCheckpoints, readPlan, readRecentMessages, readAllMessagesResult } = require('./src/sessions');
 const { readClaudeCodeTranscript } = require('./src/claude-code-transcript');
 const { readCopilotUsage } = require('./src/copilot-usage');
 const { readTodos, writeTodos } = require('./src/todos');
@@ -1167,15 +1167,13 @@ ipcMain.handle('providers:listModels', async (_event, provider, baseURL) => {
  * @returns {Promise<{messages: Array, geminiMode?: string}>}
  */
 ipcMain.handle('providers:loadSessionHistory', (_event, sessionId) => {
-  try {
-    const data = require('./src/providers/session-store').load(sessionId);
-    return {
-      messages: (data && Array.isArray(data.messages)) ? data.messages : [],
-      geminiMode: data && data.geminiMode,
-    };
-  } catch (_) {
-    return { messages: [] };
-  }
+  const result = require('./src/providers/session-store').loadResult(sessionId);
+  if (!result.ok) return { messages: [], error: result.error };
+  const data = result.data;
+  return {
+    messages: Array.isArray(data.messages) ? data.messages : [],
+    geminiMode: data.geminiMode,
+  };
 });
 
 /** @ipc agent:getCwd @returns {string} Current working directory */
@@ -1413,9 +1411,13 @@ ipcMain.handle('sessions:readRecentMessages', async (_event, sessionId) => {
   return readRecentMessages(safeSessionPath(sessionId), 5);
 });
 
-/** @ipc sessions:readAllMessages — Full chronological message history of a session. @param {string} sessionId @returns {Promise<Array>} */
+/** @ipc sessions:readAllMessages — Full chronological message history of a session. @param {string} sessionId @returns {Promise<{ok:true,messages:Array,skipped:number}|{ok:false,error:{code:string,message:string}}>} */
 ipcMain.handle('sessions:readAllMessages', async (_event, sessionId) => {
-  return readAllMessages(safeSessionPath(sessionId));
+  try {
+    return readAllMessagesResult(safeSessionPath(sessionId));
+  } catch (error) {
+    return { ok: false, error: { code: 'unreadable', message: 'Der Verlauf konnte nicht gelesen werden: ' + error.message } };
+  }
 });
 
 /**
@@ -1449,13 +1451,18 @@ function backupSessionTodos(sessionPath, sessionId) {
   }
 }
 
-/** @ipc sessions:delete — Moves a session directory to the OS trash (recoverable). @returns {Promise<boolean>} */
+/**
+ * @ipc sessions:delete — Moves a session directory to the OS trash (recoverable).
+ * @returns {Promise<{ok:true,status:'deleted'|'not_found'}|{ok:false,error:{code:string,message:string}}>}
+ * not_found = nichts mehr vorhanden (Ziel ist erreicht); Fehler lassen die Session unverändert.
+ */
 ipcMain.handle('sessions:delete', async (_event, sessionId) => {
-  // Also drop any persisted direct-API history for this session.
-  try { require('./src/providers/session-store').remove(sessionId); } catch (_) { /* ignore */ }
   try {
     const sessionPath = safeSessionPath(sessionId);
-    if (!fs.existsSync(sessionPath)) return false;
+    // Drop any persisted direct-API history for this session.
+    const store = require('./src/providers/session-store').remove(sessionId);
+    if (!store.ok) throw new Error(store.error);
+    if (!fs.existsSync(sessionPath)) return { ok: true, status: store.removed ? 'deleted' : 'not_found' };
     // Insurance: keep a copy of the curated todo list outside the session.
     backupSessionTodos(sessionPath, sessionId);
     // Prefer the OS trash so an accidental delete stays recoverable; fall back
@@ -1466,10 +1473,10 @@ ipcMain.handle('sessions:delete', async (_event, sessionId) => {
       console.warn('[sessions:delete] Papierkorb nicht verfügbar, lösche hart:', trashErr.message || trashErr);
       fs.rmSync(sessionPath, { recursive: true, force: true });
     }
-    return true;
+    return { ok: true, status: 'deleted' };
   } catch (e) {
     console.warn('[sessions:delete] Fehler:', e.message || e);
-    return false;
+    return { ok: false, error: { code: 'delete_failed', message: 'Session konnte nicht gelöscht werden: ' + (e.message || e) } };
   }
 });
 
@@ -1599,6 +1606,12 @@ function writePreferences(prefs) {
 /** @ipc preferences:read @returns {Promise<Object>} */
 ipcMain.handle('preferences:read', async () => {
   return readPreferences();
+});
+
+/** @ipc preferences:status @returns {Promise<{code:string, quarantined?:string|null}>} Lesebefund der Einstellungen seit Start */
+ipcMain.handle('preferences:status', async () => {
+  readPreferences();
+  return _prefsManager.status();
 });
 
 /** @ipc preferences:write @param {Object} prefs @returns {Promise<boolean>} */

@@ -6,7 +6,7 @@ jest.mock('fs');
 
 const fs = require('fs');
 const path = require('path');
-const { readCheckpoints, readPlan, readAllMessages } = require('../src/sessions');
+const { readCheckpoints, readPlan, readAllMessages, readAllMessagesResult } = require('../src/sessions');
 
 const SESSION_DIR = path.join('C:', 'test', 'sessions', 'abc-123');
 
@@ -121,13 +121,31 @@ describe('readAllMessages', () => {
   const eventsPath = path.join(SESSION_DIR, 'events.jsonl');
 
   test('gibt leeres Array zurück wenn events.jsonl fehlt', () => {
-    fs.existsSync.mockReturnValue(false);
+    fs.readFileSync.mockImplementation(() => { throw Object.assign(new Error('weg'), { code: 'ENOENT' }); });
     expect(readAllMessages(SESSION_DIR)).toEqual([]);
-    expect(fs.existsSync).toHaveBeenCalledWith(eventsPath);
+    expect(fs.readFileSync).toHaveBeenCalledWith(eventsPath, 'utf-8');
+  });
+
+  test('Ergebnis unterscheidet fehlend, unlesbar und beschädigt', () => {
+    fs.readFileSync.mockImplementationOnce(() => { throw Object.assign(new Error('weg'), { code: 'ENOENT' }); });
+    expect(readAllMessagesResult(SESSION_DIR)).toMatchObject({ ok: false, error: { code: 'not_found' } });
+    fs.readFileSync.mockImplementationOnce(() => { throw Object.assign(new Error('gesperrt'), { code: 'EACCES' }); });
+    expect(readAllMessagesResult(SESSION_DIR)).toMatchObject({ ok: false, error: { code: 'unreadable' } });
+    fs.readFileSync.mockReturnValueOnce('kein json\nauch nicht');
+    expect(readAllMessagesResult(SESSION_DIR)).toMatchObject({ ok: false, error: { code: 'corrupt' } });
+  });
+
+  test('Ergebnis meldet übersprungene Zeilen bei teilweise lesbarem Verlauf', () => {
+    fs.readFileSync.mockReturnValue('kaputt\n' + JSON.stringify({ type: 'user.message', data: { content: 'ok' } }));
+    expect(readAllMessagesResult(SESSION_DIR)).toMatchObject({ ok: true, skipped: 1, messages: [{ content: 'ok' }] });
+  });
+
+  test('leere Datei ist ein erfolgreicher leerer Verlauf', () => {
+    fs.readFileSync.mockReturnValue('');
+    expect(readAllMessagesResult(SESSION_DIR)).toEqual({ ok: true, messages: [], skipped: 0 });
   });
 
   test('liest ALLE user/assistant-Nachrichten chronologisch', () => {
-    fs.existsSync.mockReturnValue(true);
     fs.readFileSync.mockReturnValue([
       JSON.stringify({ type: 'session.start', data: {} }),
       JSON.stringify({ type: 'user.message', data: { content: 'Hallo' }, timestamp: 't1' }),

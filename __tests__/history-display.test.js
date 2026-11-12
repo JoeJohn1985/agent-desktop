@@ -86,7 +86,8 @@ test('restored bubbles share live styles; live tool rendering and restore routin
   expect(live).toContain("className = 'stream-response markdown-body'");
   expect(live).toContain("className = 'stream-tool-result'");
   const restore = read('renderer/modules/sessions-sidebar.js');
-  expect(restore).toContain('renderSimpleHistory(await desktop.sessions.readAllMessages');
+  expect(restore).toContain('desktop.sessions.readAllMessages(sessionId)');
+  expect(restore).toContain('renderSimpleHistory(history.messages, insertBefore, tab)');
   expect(restore).toContain('renderSimpleHistory(await desktop.sessions.readClaudeCodeTranscript');
   expect(restore).toContain('renderApiHistory(messages, insertBefore, tab)');
   expect(read('renderer/modules/session-state.js')).toContain('await displaySessionContext(tab, tab.sessionId, tabId)');

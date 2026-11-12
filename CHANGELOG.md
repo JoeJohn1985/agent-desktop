@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.30.8] - 2026-11-12 (unveröffentlicht)
+
+### Fixed
+- Verlauf laden: fehlender, unlesbarer und beschädigter Verlauf (Copilot-Events und API-Sessions)
+  werden unterschieden; Lesefehler erscheinen als sichtbare Meldung statt als scheinbar leerer
+  Verlauf. Beschädigte API-Sessiondateien werden vor dem Überschreiben als `.corrupt-<zeit>` gesichert.
+- Session löschen liefert ein Ergebnis mit Fehlertext; Fehler beim Entfernen des API-Verlaufs
+  werden nicht mehr verschluckt, eine bereits fehlende Session gilt als gelöscht.
+- Einstellungen: beschädigte Datei wird gesichert (`.corrupt-<zeit>`), ein beschädigter Stand
+  ersetzt nicht mehr das letzte gute Backup, Wiederherstellung/Zurücksetzen wird gemeldet
+  (neuer IPC `preferences:status`). Schlägt das Laden fehl, werden keine Einstellungen zurückgeschrieben.
+
+### Changed
+- IPC `sessions:readAllMessages` und `sessions:delete` liefern Ergebnisobjekte (`ok`/`error`) statt Array/Boolean.
+- Architektur-Paket 3 (A05) umgesetzt.
+
 ## [1.30.7] - 2026-11-12 (unveröffentlicht)
 
 ### Changed

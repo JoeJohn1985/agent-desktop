@@ -401,6 +401,12 @@ async function resumeSessionById(sessionId) {
   renderSessions(filterSessions());
 }
 
+/** Meldet unlesbare/beschädigte Verläufe sichtbar; ein fehlender Verlauf ist bei neuen Sessions normal. */
+function reportHistoryError(error) {
+  if (!error || error.code === 'not_found') return;
+  showNotification(error.message || 'Der Verlauf konnte nicht geladen werden.', 'error');
+}
+
 /**
  * Display session context (recent messages) as history bubbles in the
  * tab's stream output. Called when resuming or restoring a session.
@@ -443,7 +449,9 @@ async function displaySessionContext(tab, sessionId, tabId) {
       // insertHistoryGroups/restorePrunedHistory). A long-lived session used
       // to render its entire history into the DOM immediately on resume,
       // which was the single biggest contributor to tab-switch jank.
-      renderSimpleHistory(await desktop.sessions.readAllMessages(sessionId), insertBefore, tab);
+      const history = await desktop.sessions.readAllMessages(sessionId);
+      if (history.ok) renderSimpleHistory(history.messages, insertBefore, tab);
+      else reportHistoryError(history.error);
     } else if (provider === 'claude-code') {
       renderSimpleHistory(await desktop.sessions.readClaudeCodeTranscript(tab.cwd, sessionId), insertBefore, tab);
     } else if (provider === 'claude-code-ssh') {
@@ -453,7 +461,8 @@ async function displaySessionContext(tab, sessionId, tabId) {
       // different store entirely), so render nothing — the session itself is
       // intact and the adapter over there still has its full context.
     } else {
-      const { messages, geminiMode } = await window.desktop.providers.loadSessionHistory(sessionId);
+      const { messages, geminiMode, error } = await window.desktop.providers.loadSessionHistory(sessionId);
+      if (error) reportHistoryError(error);
       renderApiHistory(messages, insertBefore, tab);
       // Restore Gemini's search/files mode so a resumed session doesn't
       // silently fall back to the default (fresh tabs start with no mode set).
@@ -626,8 +635,9 @@ function confirmDeleteSession(sessionId, title) {
 async function executeDeleteSession() {
   if (!pendingDeleteId) return;
   const ref = sessionRef(pendingDeleteId);
-  if (!getSessionEntry(ref)?.draft && !await desktop.sessions.delete(ref.sessionId)) {
-    showNotification('Session konnte nicht gelöscht werden.', 'error');
+  const result = getSessionEntry(ref)?.draft ? { ok: true } : await desktop.sessions.delete(ref.sessionId);
+  if (!result?.ok) {
+    showNotification(result?.error?.message || 'Session konnte nicht gelöscht werden.', 'error');
     return;
   }
   removeSessionName(pendingDeleteId);
