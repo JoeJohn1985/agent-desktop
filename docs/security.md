@@ -48,9 +48,14 @@ Releases werden nicht umgesetzt. Nur der Maintainer hat Schreibrechte auf das
 Repository; GitHub-Konto und Rechner sind 2FA- bzw. geräteseitig gesichert.
 Verbleibend ist die Übernahme des Kontos oder des Maintainer-Rechners, die
 dann unbemerkt als Update ausgeliefert würde. Pflege: Passkey/Hardware-Key als
-2FA, nur nötige Tokens (Developer settings), Branch-Schutz auf `main`
-(Force-Push und Löschen verbieten), gelegentlich das GitHub-Sicherheitsprotokoll
-prüfen. Neu bewerten, sobald weitere Personen pushen dürfen.
+2FA, nur nötige Tokens (Developer settings), gelegentlich das
+GitHub-Sicherheitsprotokoll prüfen. Neu bewerten, sobald weitere Personen pushen
+dürfen.
+
+Branch-Schutz (Force-Push und Löschen von `main` verbieten) ist im aktuellen
+Tarif nicht durchsetzbar: GitHub erzwingt Rulesets für private Repositories nur
+mit einem Team-Konto. Es gibt deshalb keinen technischen Schutz vor
+versehentlichem Force-Push oder Löschen; das ist ein akzeptiertes Restrisiko.
 
 ## Verbleibendes Advisory
 

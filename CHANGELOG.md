@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.30.7] - 2026-11-12 (unveröffentlicht)
+
+### Changed
+- `docs/security.md`: Hinweis ergänzt, dass Branch-Schutz im aktuellen Tarif für das
+  private Repository nicht durchsetzbar ist (akzeptiertes Restrisiko).
+
 ## [1.30.6] - 2026-11-12 (unveröffentlicht)
 
 ### Changed
