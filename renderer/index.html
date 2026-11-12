@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <!-- script-src bewusst OHNE 'unsafe-inline': es gibt keine Inline-Handler
+       und keine Inline-<script>-Blöcke mehr (alles läuft über delegierte
+       Listener in app.js). Damit ist eine etwaige künftige Escaping-Lücke
+       nicht mehr direkt ausführbar. style-src braucht 'unsafe-inline' weiter,
+       weil der Code element.style.* setzt. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: file:;" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agent Desktop</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="../node_modules/highlight.js/styles/github-dark.css" />
+</head>
+<body>
+
+  <!-- Toast Notification Stack -->
+  <div class="toast-stack" id="toastStack"></div>
+
+  <!-- App Loading Splash — covers the whole window until the sidebar's
+       initial data (skills/agents/sessions/…) has finished loading, so the
+       sections don't visibly pop in one by one. Removed by hideAppLoadingSplash(). -->
+  <div class="app-loading" id="appLoading">
+    <img class="app-loading__icon" src="../assets/icon.png" alt="" />
+    <div class="app-loading__spinner"></div>
+    <div class="app-loading__text">Agent Desktop wird geladen…</div>
+  </div>
+
+  <!-- Main Layout -->
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar__brand">
+        <img src="../assets/icon.png" alt="" />
+        <span>Agent Desktop</span>
+      </div>
+
+      <!-- Scrollable sections wrapper -->
+      <div class="sidebar__sections">
+      <nav class="sidebar__button-list" aria-label="App-Navigation">
+        <button class="sidebar__functions" id="btnNewChat" aria-label="Neuen Chat erstellen" data-tooltip="Neuen Chat erstellen"><span class="sidebar__button-icon" aria-hidden="true">+</span><span>Neuer Chat</span></button>
+        <button class="sidebar__functions" id="btnFunctions" data-action="open-functions" aria-controls="functionsView" aria-expanded="false"><span class="sidebar__button-icon" aria-hidden="true">🛠️</span><span>Funktionen</span></button>
+        <button class="sidebar__functions" id="btnScheduled" data-function-page="scheduled" aria-controls="scheduledView" aria-expanded="false"><span class="sidebar__button-icon" aria-hidden="true">🗓️</span><span>Geplante Aufgaben</span><span id="scheduledReminder" role="status"></span><span id="scheduledBadge"></span></button>
+      </nav>
+      <!-- Sessions Section -->
+      <div class="sidebar__section" id="sessionsSection" data-icon="📂">
+        <div class="sidebar__header" data-toggle-section="sessions">
+          <span class="sidebar__header-left"><span class="sidebar__chevron" id="sessionsChevron">▾</span> 📂 Project</span>
+          <button class="sidebar__menu-btn" data-section-menu="sessions" data-tooltip="Suchen" aria-label="Sessions durchsuchen">⋮</button>
+        </div>
+        <div class="sidebar__content" id="sessionsContent">
+          <div class="sidebar__list" id="sessionList"></div>
+        </div>
+      </div>
+
+      <!-- Images Section -->
+      <div class="sidebar__section" id="imagesSection" data-icon="🖼️">
+        <div class="sidebar__header" data-toggle-section="images">
+          <span class="sidebar__header-left"><span class="sidebar__chevron" id="imagesChevron">▾</span> 🖼️ Bilder</span>
+        </div>
+        <div class="sidebar__content" id="imagesContent">
+          <div class="image-gallery" id="imageGallery"></div>
+          <div class="image-gallery__actions">
+            <button class="image-gallery__open-folder" data-action="open-images-folder" data-tooltip="Ordner öffnen">📂 Ordner öffnen</button>
+          </div>
+        </div>
+      </div>
+      </div><!-- end sidebar__sections -->
+
+      <!-- Dev Mode row — own row above the footer, only shown while dev mode is on -->
+      <div class="sidebar__dev-row" id="sidebarDevRow" style="display:none;">
+        <button class="sidebar__footer-btn" id="btnTests" data-tooltip="Tests ausführen">🧪</button>
+        <button class="sidebar__footer-btn" id="btnDevConsole" data-tooltip="Developer Console">🖥️</button>
+        <button class="sidebar__footer-btn" id="btnOpenDevTools" data-tooltip="Chromium DevTools öffnen">🐞</button>
+      </div>
+      <!-- Quick Actions -->
+      <div class="sidebar__footer">
+        <span id="sbVersion" class="sidebar__version" data-tooltip="App / CLI Version">🏷️ –</span>
+        <button class="sidebar__footer-btn sidebar__footer-btn--sm" id="btnCheckUpdatesQuick" data-tooltip="Nach Updates suchen">🔄</button>
+        <span id="sidebarUpdateIcons" class="sidebar__footer-icons"></span>
+        <div class="sidebar__footer-spacer"></div>
+      </div>
+    </aside>
+
+    <!-- Resize Handle -->
+    <div class="resize-handle" id="resizeHandle"></div>
+
+    <!-- Chat -->
+    <main class="terminal-container">
+      <div class="window-tab-row">
+      <div class="tab-bar" id="tabBar">
+        <!-- Tabs werden dynamisch eingefügt -->
+        <button class="tab-add" id="btnAddTab" data-tooltip="Neuer Tab (Ctrl+T)">+</button>
+      </div>
+      <div class="window-tab-row__drag" aria-hidden="true"></div>
+      <div class="titlebar__controls">
+        <button class="titlebar__btn" id="btnSettings" data-tooltip="Einstellungen" aria-label="Einstellungen öffnen">⚙️</button>
+        <button class="titlebar__btn" id="btnRightSidebar" data-action="toggle-right-sidebar" data-tooltip="Chat-Info und Backlog ein-/ausblenden" aria-label="Rechte Sidebar umschalten" aria-controls="rightSidebar" aria-expanded="false">◧</button>
+        <button class="titlebar__btn" id="btnWindowMinimize" data-tooltip="Minimieren" aria-label="Fenster minimieren">─</button>
+        <button class="titlebar__btn" id="btnWindowMaximize" data-tooltip="Maximieren / Wiederherstellen" aria-label="Fenster maximieren oder wiederherstellen">□</button>
+        <button class="titlebar__btn titlebar__btn--close" id="btnWindowClose" data-tooltip="Schließen" aria-label="Fenster schließen">✕</button>
+      </div>
+      </div>
+      <div class="workspace-row">
+      <div class="workspace-content">
+      <section class="functions-view" id="functionsView" style="display:none;" aria-label="Funktionen">
+        <header class="functions-view__header">
+          <h2>Funktionen</h2>
+          <button class="plugin-actions__btn" data-action="close-view" aria-label="Zurück zum Chat">✕</button>
+        </header>
+        <nav class="functions-view__nav" aria-label="Funktionsbereiche">
+          <button data-function-page="skills" aria-controls="skillsView">🛠️ Skills</button>
+          <button data-function-page="connections" aria-controls="connectionsView">🔌 Anbindungen</button>
+          <button data-function-page="plugins" aria-controls="pluginsView">🧩 Plugins <span id="pluginCount">0</span></button>
+          <button data-function-page="costs" aria-controls="costsView">💰 Kostenübersicht</button>
+        </nav>
+        <section class="plugins-view" id="scheduledView" style="display:none;" aria-label="Geplante Aufgaben">
+          <div class="functions-view__page-body">
+            <div class="scheduled-view__heading">
+              <h2 class="scheduled-view__title">Geplante Aufgaben</h2>
+              <details class="scheduled-info">
+                <summary class="scheduled-info__btn" aria-label="Info zu geplanten Aufgaben" title="Info">ⓘ</summary>
+                <p class="scheduled-info__text" role="note">Ausführung nur bei laufender App, auch minimiert. Verpasste Termine werden nie automatisch nachgeholt. Läufe verlangen manuelle Werkzeugfreigaben, solange der Automodus der Aufgabe aus ist. Nur du kannst ihn einschalten; jede Änderung durch Copilot schaltet ihn wieder aus.</p>
+              </details>
+            </div>
+            <p id="scheduledError" role="alert"></p>
+            <nav class="functions-view__nav scheduled-view__nav" id="scheduledNav" aria-label="Bereiche der geplanten Aufgaben">
+              <button type="button" data-scheduled-tab="create" aria-controls="scheduledPanelCreate">➕ <span id="scheduledCreateLabel">Aufgabe anlegen</span></button>
+              <button type="button" data-scheduled-tab="list" aria-controls="scheduledPanelList">🗓️ Geplante Aufgaben <span id="scheduledListCount">0</span></button>
+              <button type="button" data-scheduled-tab="runs" aria-controls="scheduledPanelRuns">📜 Durchgelaufene Aufgaben <span id="scheduledRunsCount">0</span></button>
+            </nav>
+            <div id="scheduledPanelCreate" data-scheduled-panel="create">
+            <form id="scheduledForm">
+              <input name="id" type="hidden">
+              <fieldset class="settings__group">
+                <legend>Aufgabe &amp; Prompt</legend>
+                <label class="settings__label">Name <input class="settings__input" name="name" required maxlength="200"></label>
+                <label class="settings__label">Prompt <textarea class="settings__input" name="prompt" required rows="4"></textarea></label>
+              </fieldset>
+              <fieldset class="settings__group">
+                <legend>Zeitplan</legend>
+                <label class="settings__label">Datum/Uhrzeit <input class="settings__input" name="localTime" type="datetime-local" required></label>
+                <input name="zone" type="hidden">
+                <label class="settings__label">Wiederholung
+                  <select class="settings__input" name="repeat" aria-controls="scheduledRecurrence">
+                    <option value="once">Einmalig</option>
+                    <option value="daily">Täglich</option>
+                    <option value="weekly">Wöchentlich</option>
+                    <option value="monthly">Monatlich</option>
+                    <option value="yearly">Jährlich</option>
+                  </select>
+                </label>
+                <div id="scheduledRecurrence"></div>
+              </fieldset>
+              <fieldset class="settings__group">
+                <legend>Copilot-Einstellungen</legend>
+                <div>
+                  <label class="settings__label" for="scheduledCwd">Projektordner</label>
+                  <div class="settings__folder-row">
+                    <input class="settings__folder-input" id="scheduledCwd" name="cwd" required>
+                    <button class="action-btn" type="button" id="scheduledBrowse">Ordner wählen</button>
+                  </div>
+                </div>
+                <label class="settings__label">Copilot-Modell <select class="settings__select" name="model" required></select></label>
+              </fieldset>
+              <div class="scheduled-form__actions">
+                <button class="action-btn action-btn--primary" type="submit">Speichern</button>
+                <button class="action-btn" type="button" id="scheduledNew">Neue Aufgabe</button>
+              </div>
+            </form>
+            </div>
+            <div id="scheduledPanelList" data-scheduled-panel="list" hidden>
+              <h3 class="scheduled-view__section-title" id="scheduledListTitle">Geplante Aufgaben</h3>
+              <div id="scheduledList" aria-labelledby="scheduledListTitle"></div>
+            </div>
+            <div id="scheduledPanelRuns" data-scheduled-panel="runs" hidden>
+              <h3 class="scheduled-view__section-title" id="scheduledRunsTitle">Durchgelaufene Aufgaben</h3>
+              <p class="settings__hint">„Beendet“ bedeutet nur: Agentenantwort abgeschlossen, kein Nachweis eines fachlichen Erfolgs.</p>
+              <div id="scheduledRuns" aria-labelledby="scheduledRunsTitle"></div>
+            </div>
+          </div>
+        </section>
+        <section class="plugins-view" id="skillsView" style="display:none;" aria-label="Skills">
+          <header class="plugins-view__header">
+            <h2 class="plugins-view__title">Skills</h2>
+            <button class="sidebar__menu-btn" data-section-menu="skills" aria-label="Skills-Optionen">⋮</button>
+          </header>
+          <div class="functions-view__page-body">
+            <p id="skillsContext" class="functions-view__context"></p>
+            <p>Aktivierte Skills gelten für den ausgewählten Chat-Tab, nicht global.</p>
+            <div id="skillList" class="functions-view__skills"></div>
+          </div>
+        </section>
+        <section class="plugins-view" id="connectionsView" style="display:none;" aria-label="Anbindungen">
+          <header class="plugins-view__header">
+            <h2 class="plugins-view__title">Anbindungen (MCP-Server)</h2>
+            <button class="plugin-btn plugin-btn--install" id="btnMcpManager">Server verwalten / hinzufügen</button>
+          </header>
+          <div class="functions-view__page-body">
+            <p id="connectionsContext" class="functions-view__context"></p>
+            <p>App-eigene Server werden zentral verwaltet. Native Server stammen aus der CLI- oder Projektkonfiguration. Die Nutzung in Chats ist derzeit auf Copilot beschränkt.</p>
+            <div id="mcpList"></div>
+          </div>
+        </section>
+      <!-- Plugin Manager View (ersetzt Chat-Inhalt, gleiche Größe wie Chat-Bereich) -->
+      <div class="plugins-view" id="pluginsView" style="display:none;">
+        <div class="plugins-view__header">
+          <div class="plugins-view__header-left">
+            <h2 class="plugins-view__title">🧩 Plugin Manager</h2>
+          </div>
+          <div class="plugins-view__header-center">
+            <input type="text" class="plugins-view__search" id="pluginSearch" placeholder="Plugins suchen…" />
+          </div>
+          <div class="plugins-view__actions">
+            <button class="plugin-actions__btn" id="btnAddPlugin" data-tooltip="Plugin/Marketplace hinzufügen">+</button>
+            <button class="plugin-actions__btn" id="btnRefreshPlugins" data-tooltip="Plugins aktualisieren">🔄</button>
+            <button class="plugin-actions__btn plugins-view__close" data-action="close-view" data-tooltip="Plugin Manager schließen">✕</button>
+          </div>
+        </div>
+        <div class="plugins-view__body">
+          <nav class="plugins-view__sidebar" id="pluginSidebar"></nav>
+          <div class="plugins-view__main">
+            <div class="plugins-view__list" id="pluginList"></div>
+          </div>
+        </div>
+      </div>
+      <!-- Costs View (eigene Page wie der Plugin Manager) -->
+      <div class="plugins-view" id="costsView" style="display:none;">
+        <div class="plugins-view__header">
+          <div class="plugins-view__header-left">
+            <h2 class="plugins-view__title">💰 Kosten</h2>
+          </div>
+          <div class="plugins-view__header-center">
+            <div class="costs-view__toggle">
+              <button class="costs-view__toggle-btn" data-range="day">Tag</button>
+              <button class="costs-view__toggle-btn costs-view__toggle-btn--active" data-range="week">Woche</button>
+              <button class="costs-view__toggle-btn" data-range="month">Monat</button>
+            </div>
+            <div class="costs-view__nav">
+              <button class="costs-view__nav-btn" id="costsPrev" data-tooltip="Frühere Periode">◀</button>
+              <span class="costs-view__period" id="costsPeriodLabel"></span>
+              <button class="costs-view__nav-btn" id="costsNext" data-tooltip="Spätere Periode">▶</button>
+            </div>
+            <select class="costs-view__provider-filter" id="costsProviderFilter" data-tooltip="Provider wählen – zeigt dessen Sessions">
+              <option value="all">Alle Provider</option>
+            </select>
+          </div>
+          <div class="plugins-view__actions">
+            <button class="plugin-actions__btn" id="btnClearCostLog" data-tooltip="Kostenverlauf löschen">🗑️</button>
+            <button class="plugin-actions__btn plugins-view__close" data-action="close-view" data-tooltip="Kosten schließen">✕</button>
+          </div>
+        </div>
+        <div class="costs-view__page-body">
+          <canvas id="costsChart" height="240" style="width:100%;display:block;"></canvas>
+          <div class="costs-view__breakdown-section">
+            <div class="costs-view__breakdown-title">Aufschlüsselung</div>
+            <div id="costsBreakdown"></div>
+          </div>
+          <div class="costs-view__breakdown-section">
+            <div class="costs-view__breakdown-title">Claude-Tokens je 5-Stunden-Fenster</div>
+            <div id="tokenWindows"></div>
+          </div>
+        </div>
+      </div>
+      </section><!-- functionsView -->
+      <div class="stream-area" id="streamArea">
+        <!-- Search Bar -->
+        <div class="chat-search" id="chatSearchBar">
+          <input type="text" class="chat-search__input" id="chatSearchInput" placeholder="Suchen…" />
+          <span class="chat-search__count" id="chatSearchCount"></span>
+          <button class="chat-search__btn" id="chatSearchPrev" data-tooltip="Vorheriger">▲</button>
+          <button class="chat-search__btn" id="chatSearchNext" data-tooltip="Nächster">▼</button>
+          <button class="chat-search__btn" id="chatSearchClose" data-tooltip="Schließen">✕</button>
+        </div>
+        <!-- Stream-Container pro Tab -->
+        <button class="scroll-bottom-btn" id="btnScrollBottom">↓ Neue Nachrichten</button>
+        <div class="drop-overlay" id="dropOverlay">
+          <div class="drop-overlay__content">📂 Dateien hier ablegen</div>
+        </div>
+      </div>
+      <!-- Test Runner Popup -->
+      <div id="testRunnerPopup" class="test-runner-popup" style="display:none;">
+        <div class="test-runner-popup__header">
+          <span class="test-runner-popup__title">🧪 Test Runner</span>
+          <div class="test-runner-popup__actions">
+            <button class="test-runner-popup__btn" id="btnRunTests" data-tooltip="Unit Tests ausführen">▶ Unit</button>
+            <button class="test-runner-popup__btn" id="btnRunE2E" data-tooltip="E2E Tests ausführen (Playwright)">▶ E2E</button>
+            <button class="test-runner-popup__btn" id="btnRunCoverage" data-tooltip="Coverage anzeigen">📊 Coverage</button>
+            <button class="test-runner-popup__btn test-runner-popup__close" id="btnCloseTestRunner">✕</button>
+          </div>
+        </div>
+        <div class="test-runner-popup__body" id="testRunnerBody">
+          <div class="test-runner-popup__empty">Klicke ▶ Run um Tests zu starten</div>
+        </div>
+      </div>
+      <div id="devConsolePanel" class="dev-console" style="display:none;">
+        <div class="dev-console__header">
+          <span class="dev-console__title">🖥️ Developer Console</span>
+          <div class="dev-console__filters">
+            <button class="dev-console__filter dev-console__filter--active" data-level="all">All</button>
+            <button class="dev-console__filter" data-level="info">Info</button>
+            <button class="dev-console__filter" data-level="warn">Warn</button>
+            <button class="dev-console__filter" data-level="error">Error</button>
+          </div>
+          <div class="dev-console__actions">
+            <button class="dev-console__btn" id="devConsoleCopy" title="Komplette Konsole in die Zwischenablage kopieren">📋</button>
+            <button class="dev-console__btn" id="devConsoleClear" title="Clear">🗑️</button>
+            <button class="dev-console__btn" id="devConsoleClose" title="Close">✕</button>
+          </div>
+        </div>
+        <div class="dev-console__body" id="devConsoleBody"></div>
+      </div>
+      <div class="permission-dropup" id="permissionDropup" style="display:none;"></div>
+      <!-- Session actions dock above the entire input bar, outside the editor. -->
+      <div class="session-actions" id="sessionActions">
+        <span class="session-actions__provider" id="sessionProvider" data-tooltip="Provider dieses Tabs (wird beim Erstellen über „+“ festgelegt)">🔌 Copilot</span>
+        <div class="model-select-wrapper">
+          <button class="session-actions__btn" id="btnModelSelect" data-tooltip="Model und Reasoning für diesen Tab auswählen">🧠 Model</button>
+        </div>
+        <div class="model-select-wrapper">
+          <button class="session-actions__btn" id="btnModeSelect" data-tooltip="Modus für diesen Tab auswählen">🤖 Agent</button>
+        </div>
+        <div class="model-select-wrapper">
+          <button class="session-actions__btn" id="btnApprovalToggle" data-tooltip="Aktionen bestätigen / alles erlauben (pro Tab)">🔓 Auto</button>
+        </div>
+        <div class="model-select-wrapper">
+          <button type="button" class="session-actions__btn" id="btnSessionSkills" aria-expanded="false" aria-controls="sessionSkillsDropdown">🛠️ Skills (0)</button>
+        </div>
+        <div class="model-select-wrapper" id="geminiModeWrapper" style="display:none;">
+          <button class="session-actions__btn" id="btnGeminiMode" data-tooltip="Gemini: Live-Suche oder Datei-Tools (nicht gleichzeitig möglich)">🔍 Recherche</button>
+        </div>
+        <div class="session-actions__spacer"></div>
+        <div class="model-select-wrapper">
+          <button class="session-actions__btn" id="btnContextInfo" data-tooltip="Kontext-Auslastung anzeigen">📊 Kontext</button>
+        </div>
+        <button type="button" class="session-actions__usage" id="sessionUsage" data-tooltip="Kostenübersicht öffnen">Heute: ~$0.00</button>
+      </div>
+      <div class="chat-input-bar">
+        <div class="chat-input-wrapper">
+          <div class="rich-text-toolbar" id="richTextToolbar">
+            <button class="rt-btn" data-cmd="bold" data-tooltip="Fett (Ctrl+B)"><b>B</b></button>
+            <button class="rt-btn" data-cmd="italic" data-tooltip="Kursiv (Ctrl+I)"><i>I</i></button>
+            <button class="rt-btn" data-cmd="insertUnorderedList" data-tooltip="Aufzählung">UL</button>
+            <button class="rt-btn" data-cmd="insertOrderedList" data-tooltip="Nummerierung">OL</button>
+          </div>
+          <textarea class="chat-input" id="chatInput" placeholder="Nachricht eingeben…" rows="1"></textarea>
+          <div class="chat-input chat-input-rich" id="chatInputRich" contenteditable="true" style="display:none;" data-placeholder="Nachricht eingeben…"></div>
+          <button class="chat-terminal-btn" id="btnToggleRichText" data-tooltip="Rich-Text-Editor umschalten"><svg viewBox="0 0 16 16"><path d="M11.5 1.5l3 3-8.5 8.5-3.8 1 1-3.8 8.3-8.7z"/><path d="M9.5 3.5l3 3"/></svg></button>
+          <button class="chat-send" id="btnSend" data-tooltip="Senden (Enter)">➤</button>
+        </div>
+      </div>
+      <!-- Session Info Bar removed — info moved to sidebar -->
+      </div><!-- workspace-content -->
+      <aside class="right-sidebar" id="rightSidebar" aria-label="Chat-Info und Backlog" hidden>
+        <section class="sidebar__section chat-info" aria-labelledby="chatInfoHeading">
+          <h2 class="chat-info__heading" id="chatInfoHeading">Chat-Info</h2>
+          <dl class="chat-info__details" aria-live="polite">
+            <dt>Arbeitsverzeichnis (CWD)</dt>
+            <dd class="chat-info__cwd" id="chatInfoCwd">Noch nicht bekannt</dd>
+            <dt>MCP-Server</dt>
+            <dd id="chatInfoMcp">Noch nicht bekannt</dd>
+          </dl>
+        </section>
+        <div class="sidebar__section" id="todosSection" data-icon="✅">
+          <div class="sidebar__header" data-toggle-section="todos">
+            <span class="sidebar__header-left"><span class="sidebar__chevron" id="todosChevron">▾</span> ✅ Backlog</span>
+            <button class="sidebar__menu-btn" data-section-menu="todos" data-tooltip="Optionen" aria-label="Backlog-Optionen">⋮</button>
+          </div>
+          <div class="sidebar__content" id="todosContent">
+            <div class="sidebar__list" id="todoList"></div>
+          </div>
+        </div>
+      </aside>
+      </div><!-- workspace-row -->
+    </main>
+
+  </div>
+
+  <!-- Confirm Delete Overlay -->
+  <div class="overlay" id="deleteOverlay">
+    <div class="overlay__dialog">
+      <div class="overlay__title">Session löschen</div>
+      <div class="overlay__message" id="deleteMessage">Möchtest du diese Session wirklich unwiderruflich löschen?</div>
+      <div class="overlay__actions">
+        <button class="action-btn" id="btnDeleteCancel">Abbrechen</button>
+        <button class="action-btn action-btn--danger" id="btnDeleteConfirm">Endgültig löschen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Overlay -->
+  <div class="overlay" id="settingsOverlay">
+    <div class="overlay__dialog overlay__dialog--settings">
+      <div class="overlay__title">⚙️ Einstellungen</div>
+      <div class="settings__tabs">
+        <button class="settings__tab settings__tab--active" data-tab="ui">App</button>
+        <button class="settings__tab" data-tab="providers">Provider</button>
+        <button class="settings__tab" data-tab="provider-copilot">Copilot</button>
+        <!-- Ein Reiter pro verbundenem Provider (Claude Code, sowie Anthropic/OpenAI/GLM/
+             Ollama/Gemini mit hinterlegtem Key) wird hier von renderProviderConfigTabs()
+             eingefügt — abhängig davon, was tatsächlich verbunden ist. -->
+        <button class="settings__tab" data-tab="features">Features</button>
+        <button class="settings__tab" data-tab="shortcuts">Tastenkürzel</button>
+      </div>
+      <div class="settings">
+        <!-- Tab: App -->
+        <div class="settings__panel settings__panel--active" data-panel="ui">
+          <div class="settings__group">
+            <label class="settings__label">Theme</label>
+            <select class="settings__select" id="settTheme">
+              <option value="light">☀️ Hell</option>
+              <option value="dark">🌙 Dunkel</option>
+            </select>
+          </div>
+          <div class="settings__group">
+            <label class="settings__label">Schriftgröße Chat</label>
+            <div class="settings__range-row">
+              <input type="range" class="settings__range" id="settFontSize" min="12" max="22" step="1" />
+              <span class="settings__range-value" id="settFontSizeVal">14px</span>
+            </div>
+          </div>
+          <div class="settings__group">
+            <label class="settings__label">Benachrichtigungston</label>
+            <label class="settings__toggle">
+              <input type="checkbox" id="settSound" checked />
+              <span class="settings__toggle-slider"></span>
+            </label>
+          </div>
+          <div class="settings__separator"></div>
+          <div class="settings__group">
+            <label class="settings__label">Standard-Provider</label>
+            <div class="settings__hint">Provider, mit dem neue Tabs und das „+“ starten.</div>
+            <select class="settings__select" id="settDefaultProvider"></select>
+          </div>
+          <div class="settings__separator"></div>
+          <div class="settings__group">
+            <label class="settings__label">📂 Arbeitsverzeichnis (CWD)</label>
+            <div class="settings__hint">Hauptverzeichnis, in dem alle Provider standardmäßig arbeiten. Änderung erfordert einen Neustart der App.</div>
+            <div class="settings__folder-row">
+              <input type="text" class="settings__folder-input" id="settFolderCwd" placeholder="z.B. C:\Users\Name\Copilot" readonly />
+              <button class="action-btn" id="btnBrowseCwd" data-tooltip="Ordner auswählen">📁</button>
+            </div>
+          </div>
+          <div class="settings__group">
+            <label class="settings__label">🖼️ Bilder</label>
+            <div class="settings__hint">Ordner für die Bildergalerie (providerunabhängig). Änderung erfordert einen Neustart der App.</div>
+            <div class="settings__folder-row">
+              <input type="text" class="settings__folder-input" id="settFolderImages" placeholder="z.B. C:\Users\Name\Copilot\images" readonly />
+              <button class="action-btn" id="btnBrowseImages" data-tooltip="Ordner auswählen">📁</button>
+            </div>
+          </div>
+          <div class="settings__separator"></div>
+          <div class="settings__group">
+            <label class="settings__label">🔄 Updates</label>
+            <div class="settings__hint">Prüft, ob eine neuere Version im Repository veröffentlicht wurde, und aktualisiert per <code>git pull</code>.</div>
+            <div class="settings__row" style="margin-top:8px;align-items:center;gap:12px;">
+              <button class="action-btn" id="btnCheckUpdates">Nach Updates suchen</button>
+              <span id="updateCheckStatus" class="settings__hint" style="margin:0;"></span>
+            </div>
+          </div>
+          <div class="settings__separator"></div>
+          <div class="settings__group">
+            <div class="settings__row">
+              <label class="settings__label">🛠️ Entwicklermodus</label>
+              <label class="settings__toggle">
+                <input type="checkbox" id="settDevMode" />
+                <span class="settings__toggle-slider"></span>
+              </label>
+            </div>
+            <div class="settings__hint">Aktiviert Entwickler-Werkzeuge: Test Runner (🧪) und Developer Console (🖥️) in der Sidebar.</div>
+          </div>
+        </div>
+        <!-- Tab: API-Provider (Keys) -->
+        <div class="settings__panel" data-panel="providers">
+          <div class="settings__group">
+            <div class="settings__hint" style="margin-bottom:12px;">
+              API-Keys für direkte LLM-Provider. Die Keys werden über den OS-Schlüsselbund
+              verschlüsselt gespeichert und verlassen den Hauptprozess nicht.
+            </div>
+            <div id="providersKeyList" class="providers-list"></div>
+            <div class="settings__hint" id="providersUnavailable" style="display:none;color:var(--red,#e74c3c);">
+              ⚠️ OS-Verschlüsselung ist nicht verfügbar — Keys können nicht sicher gespeichert werden.
+            </div>
+          </div>
+        </div>
+        <!-- Tab: Copilot (eigener Reiter, immer vorhanden — die native CLI-Konfiguration) -->
+        <div class="settings__panel" data-panel="provider-copilot">
+          <div class="settings__group">
+            <label class="settings__label">Standard-Modell</label>
+            <div class="settings__hint">Modell, mit dem ein neuer Copilot-Tab startet. Pro Tab über das 🧠-Menü überschreibbar.</div>
+            <select class="settings__select" id="settProviderModel-copilot"></select>
+          </div>
+          <div class="settings__group">
+            <label class="settings__label">Standard-Reasoning</label>
+            <div class="settings__hint">Stufe, mit der ein neuer Copilot-Tab startet. „Standard" überlässt die Wahl dem Anbieter. Pro Tab und Modell über das 🧠-Menü überschreibbar.</div>
+            <select class="settings__select" id="settProviderReasoning-copilot"></select>
+          </div>
+          <div class="settings__separator"></div>
+          <div class="settings__group">
+            <label class="settings__label">💾 Sessions</label>
+            <div class="settings__hint">Speicherort der Copilot-Sessions.</div>
+            <div class="settings__folder-row">
+              <input type="text" class="settings__folder-input" id="settFolderSessions" placeholder="z.B. C:\Users\Name\.copilot\session-state" readonly />
+              <button class="action-btn" id="btnBrowseSessions" data-tooltip="Ordner auswählen">📁</button>
+            </div>
+          </div>
+          <div class="settings__group">
+            <label class="settings__label">🧩 Skills</label>
+            <div class="settings__hint">Ordner mit SKILL.md Dateien für KI-Skills.</div>
+            <div class="settings__folder-row">
+              <input type="text" class="settings__folder-input" id="settFolderSkills" placeholder="z.B. C:\Users\Name\.copilot\skills" readonly />
+              <button class="action-btn" id="btnBrowseSkills" data-tooltip="Ordner auswählen">📁</button>
+            </div>
+          </div>
+          <div class="settings__group">
+            <label class="settings__label">🤖 Agents</label>
+            <div class="settings__hint">Ordner mit .agent.md Dateien für KI-Agents.</div>
+            <div class="settings__folder-row">
+              <input type="text" class="settings__folder-input" id="settFolderAgents" placeholder="z.B. C:\Users\Name\.copilot\agents" readonly />
+              <button class="action-btn" id="btnBrowseAgents" data-tooltip="Ordner auswählen">📁</button>
+            </div>
+          </div>
+          <div class="settings__group">
+            <button class="action-btn" id="btnFoldersReset" style="width:100%;">🔄 Auf Standard zurücksetzen</button>
+          </div>
+          <div class="settings__separator"></div>
+          <div class="settings__group">
+            <label class="settings__label">📝 Instructions</label>
+            <div class="settings__hint">Pfad zur copilot-instructions.md — Copilots eigene, native Instructions-Datei.</div>
+            <div class="settings__folder-row">
+              <input type="text" class="settings__folder-input" id="settFolderInstructions" placeholder="z.B. C:\Users\Name\.copilot\copilot-instructions.md" readonly />
+              <button class="action-btn" id="btnBrowseInstructions" data-tooltip="Datei auswählen">📄</button>
+              <button class="action-btn" id="btnEditInstructions" data-tooltip="Instructions bearbeiten">✏️</button>
+            </div>
+          </div>
+          <div class="settings__separator"></div>
+          <div class="settings__group">
+            <div class="settings__row">
+              <label class="settings__label">Alle Pfade erlauben</label>
+              <label class="settings__toggle">
+                <input type="checkbox" id="settAllowAllPaths" />
+                <span class="settings__toggle-slider"></span>
+              </label>
+            </div>
+            <div class="settings__hint">Wenn aktiviert, darf Copilot auf alle Dateipfade zugreifen — nicht nur das Arbeitsverzeichnis.</div>
+          </div>
+          <div class="settings__group">
+            <div class="settings__row">
+              <label class="settings__label">Aktionen manuell bestätigen (Default für neue Tabs)</label>
+              <label class="settings__toggle">
+                <input type="checkbox" id="settManualApproval" />
+                <span class="settings__toggle-slider"></span>
+              </label>
+            </div>
+            <div class="settings__hint">Standard für neue Tabs: An = vor jeder Aktion nachfragen (Dropup über der Eingabe), Aus = alles erlauben (voll agentisch). Pro Tab jederzeit über den 🔓/🔒-Schalter in der Tab-Leiste umstellbar (wird je Session gespeichert).</div>
+          </div>
+          <div class="settings__group">
+            <label class="settings__label">Zusätzliche Ordner</label>
+            <div class="settings__hint">Ordner außerhalb des Arbeitsverzeichnisses, auf die Copilot zugreifen darf.</div>
+            <div class="settings__tool-list" id="settExtraDirsList"></div>
+            <div class="settings__tool-add">
+              <input type="text" class="settings__tool-input" id="settDirInput" placeholder="z.B. C:\Projekte\MeinProjekt" />
+              <button class="action-btn" id="btnAddDir" data-tooltip="Ordner hinzufügen">+</button>
+            </div>
+          </div>
+          <div class="settings__separator"></div>
+          <div class="settings__group">
+            <label class="settings__label">🚫 Verbotene Shell-Tools</label>
+            <div class="settings__hint">Nur für Copilot — jeder Provider hat seine eigene, unabhängige Liste (z.B. <code>git push</code>, <code>rm -rf</code>).</div>
+            <div class="settings__tool-list" id="settDeniedToolsList-copilot"></div>
+            <div class="settings__tool-add">
+              <input type="text" class="settings__tool-input" id="settDeniedToolInput-copilot" placeholder="z.B. git push" />
+              <button class="action-btn" id="btnAddDeniedTool-copilot" data-tooltip="Tool blockieren">+</button>
+            </div>
+          </div>
+        </div>
+        <!-- Weitere Provider-Reiter (Claude Code, Anthropic, OpenAI, GLM, Ollama, Gemini)
+             werden hier dynamisch von renderProviderConfigTabs() eingefügt. -->
+        <!-- Tab: Features -->
+        <div class="settings__panel" data-panel="features">
+          <div class="settings__group">
+            <div class="settings__hint" style="margin-bottom:12px;">
+              Übersicht, welche Kern-Features die einzelnen Provider aktuell unterstützen.
+              Nicht unterstützte Funktionen werden im aktiven Tab automatisch ausgeblendet.
+            </div>
+            <div id="featuresMatrix" class="feature-matrix-wrap"></div>
+          </div>
+        </div>
+        <div class="settings__panel" data-panel="shortcuts">
+          <div class="settings__group">
+            <div class="settings__hint">Konfiguriere Tastenkürzel. Klicke auf „Ändern" und drücke dann die neue Kombination. Esc bricht ab.</div>
+          </div>
+          <div id="settShortcutsList"></div>
+          <div class="settings__group">
+            <button class="action-btn" id="btnResetShortcuts" style="width:100%;margin-top:8px;">🔄 Alle zurücksetzen</button>
+          </div>
+        </div>
+      </div>
+      <div class="overlay__actions">
+        <button class="action-btn action-btn--primary" id="btnSettingsClose">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shortcuts Help Overlay -->
+  <div class="overlay" id="shortcutsOverlay">
+    <div class="overlay__dialog overlay__dialog--shortcuts">
+      <div class="overlay__title">⌨️ Tastenkürzel</div>
+      <div class="shortcuts-help" id="shortcutsHelpContent"></div>
+      <div class="overlay__actions">
+        <button class="action-btn action-btn--primary" id="btnShortcutsClose">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Lightbox -->
+  <div class="image-lightbox" id="imageLightbox" data-action="lightbox-backdrop">
+    <div class="image-lightbox__content">
+      <img id="lightboxImg" src="" alt="" />
+      <div class="image-lightbox__info" id="lightboxInfo"></div>
+      <button class="image-lightbox__close" data-action="close-lightbox" data-tooltip="Schließen (Esc)">&times;</button>
+    </div>
+  </div>
+
+  <script src="../node_modules/dompurify/dist/purify.min.js"></script>
+  <!-- Extracted modules (loaded before app.js, share global scope) -->
+  <script src="../src/auto-compaction-policy.js"></script>
+  <script src="../src/renderer-logic.js"></script>
+  <script src="../src/session-metadata.js"></script>
+  <script src="provider-icons.js"></script>
+  <script src="modules/utils.js"></script>
+  <script src="modules/dev-console.js"></script>
+  <script src="modules/todos.js"></script>
+  <script src="modules/images.js"></script>
+  <script src="modules/test-runner.js"></script>
+  <script src="modules/costs.js"></script>
+  <script src="modules/skills-mcp.js"></script>
+  <script src="modules/mcp-manager.js"></script>
+  <script src="modules/chat-info.js"></script>
+  <script src="modules/session-state.js"></script>
+  <script src="modules/sessions-sidebar.js"></script>
+  <script src="modules/keyboard-shortcuts.js"></script>
+  <script src="modules/drag-drop.js"></script>
+  <script src="modules/self-update.js"></script>
+  <script src="modules/provider-settings.js"></script>
+  <script src="modules/chat-search.js"></script>
+  <script src="../src/chat-question.js"></script>
+  <script src="modules/chat-question.js"></script>
+  <script src="modules/agent-ipc.js"></script>
+  <script src="modules/tabs.js"></script>
+  <script src="modules/model-catalog.js"></script>
+  <script src="modules/plugins.js"></script>
+  <script src="modules/functions.js"></script>
+  <script src="modules/scheduled-tasks.js"></script>
+  <script src="app.js"></script>
+  <div class="overlay" id="mcpManagerOverlay" style="display:none;">
+    <div class="overlay__dialog mcp-manager" role="dialog" aria-modal="true" aria-labelledby="mcpManagerTitle">
+      <h2 id="mcpManagerTitle">MCP-Verbindungen der App</h2>
+      <p>Agent Desktop verbindet sich mit dem Server und übernimmt die Anmeldung.
+        Copilot erhält nur eine lokale Werkzeugschnittstelle. Die CLI-Konfiguration bleibt unverändert.</p>
+      <div id="mcpManagerError" role="alert"></div>
+      <div id="mcpManagedList"></div>
+      <form id="mcpServerForm">
+        <input type="hidden" id="mcpServerId" />
+        <label for="mcpServerName">Name</label>
+        <input id="mcpServerName" required maxlength="64" pattern="[a-zA-Z0-9_-]+" placeholder="z.B. jira" />
+        <label for="mcpServerUrl">Serveradresse</label>
+        <input id="mcpServerUrl" type="url" required placeholder="https://example.org/mcp" />
+        <label for="mcpServerType">Transport</label>
+        <select id="mcpServerType">
+          <option value="http">Streamable HTTP</option>
+          <option value="sse">SSE (ältere Server)</option>
+        </select>
+        <label><input id="mcpServerEnabled" type="checkbox" checked /> Aktiviert</label>
+        <div class="mcp-manager__actions">
+          <button type="submit">Speichern</button>
+          <button type="button" id="btnMcpNew">Neuer Server</button>
+          <button type="button" id="btnMcpManagerClose">Schließen</button>
+        </div>
+      </form>
+      <p>Nach dem Speichern „Verbinden“ wählen. Änderungen werden vor der nächsten
+        Copilot-Nachricht übernommen; die bestehende Unterhaltung wird dabei wieder geladen.</p>
+    </div>
+  </div>
+</body>
+</html>
