@@ -27,9 +27,16 @@ git status --porcelain
   werden nicht überschrieben.
 
 ```powershell
-git pull --ff-only origin main
+git fetch origin main
+git reset --hard origin/main
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File ".\scripts\update.ps1"
 ```
+
+Das Repository hat eine neue Historie. Deshalb wird der Stand mit `reset --hard`
+übernommen statt mit `git pull`. Das ist ungefährlich, weil vorher geprüft wurde,
+dass es keine eigenen Änderungen gibt. Das Repository ist privat: Wer bei `git fetch`
+nach einer Anmeldung gefragt wird oder einen Fehler sieht, braucht Zugriff
+(Einladung als Collaborator) und eine Git-Anmeldung.
 
 Der zweite Befehl installiert die Abhängigkeiten neu und startet die App danach
 einmal. Dabei erscheint ein Fenster mit Fortschritt; bitte offen lassen, bis die

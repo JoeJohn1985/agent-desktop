@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.30.6] - 2026-11-12 (unveröffentlicht)
+
+### Changed
+- Update-Anleitung: Das Repository hat eine neue Historie, daher `git fetch` und
+  `git reset --hard origin/main` statt `git pull --ff-only`. Hinweis auf den
+  privaten Zugriff ergänzt.
+
 ## [1.30.5] - 2026-11-12 (unveröffentlicht)
 
 ### Changed
