@@ -389,6 +389,9 @@ async function reloadAgents() {
   return reloadSkills();
 }
 
+/** Zählt Projekt-MCP-Ladevorgänge; nur der neueste darf die Liste setzen. */
+let _projectMcpGen = 0;
+
 /**
  * Lädt die projektbezogenen MCP-Server für ein Arbeitsverzeichnis und mischt
  * sie über die globalen. Rein MCP — Skills/Agents laufen über
@@ -397,26 +400,33 @@ async function reloadAgents() {
  * @returns {Promise<void>}
  */
 async function loadProjectMcpServers(cwd) {
+  const requestGen = ++_projectMcpGen;
   mcpServers = globalMcpServers.map(s => ({ ...s }));
 
+  let projectMcpList = [];
   if (cwd) {
     try {
-      const projectMcpList = await desktop.mcp.listProject(cwd) || [];
-      for (const pm of projectMcpList) {
-        const existing = mcpServers.find(s => s.name === pm.name);
-        if (existing) {
-          existing.fromProject = true;
-        } else {
-          mcpServers.push({ ...pm, status: 'configured', fromProject: true });
-        }
-      }
+      projectMcpList = await desktop.mcp.listProject(cwd) || [];
     } catch (e) {
       console.warn('[mcp] Projekt-MCP-Config konnte nicht geladen werden:', e.message);
     }
   }
+  if (requestGen !== _projectMcpGen) return; // von einer neueren Anfrage überholt
+
+  // Nach dem Await neu aufbauen: globale Server können sich inzwischen geändert haben.
+  const merged = globalMcpServers.map(s => ({ ...s }));
+  for (const pm of projectMcpList) {
+    const existing = merged.find(s => s.name === pm.name);
+    if (existing) {
+      existing.fromProject = true;
+    } else {
+      merged.push({ ...pm, status: 'configured', fromProject: true });
+    }
+  }
+  mcpServers = merged;
 
   const tab = tabs.get(activeTabId);
-  if (tab) tab.context.mcpServers = mcpServers;
+  if (tab && (tab.cwd || null) === (cwd || null)) tab.context.mcpServers = mcpServers;
   renderMcpServers();
 }
 

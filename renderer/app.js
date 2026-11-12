@@ -1941,13 +1941,19 @@ function initWindowControls() {
  */
 async function syncTodosToChat() {
   if (activeTabId == null) return;
-  const tab = tabs.get(activeTabId);
+  const syncTabId = activeTabId;
+  const tab = tabs.get(syncTabId);
   if (!tab || !tab.sessionId) {
     showNotification('Keine aktive Session', 'warning');
     return;
   }
   if (tab.isProcessing) {
     showNotification('Chat ist noch beschäftigt', 'warning');
+    return;
+  }
+  // Die angezeigte Liste muss zum Projekt dieses Chats gehören.
+  if (todosCwd !== (tab.cwd || null)) {
+    showNotification('Todos werden noch geladen', 'warning');
     return;
   }
   const openTodos = currentTodos.filter(t => t.status === 'open').slice(0, 5);
@@ -1957,18 +1963,39 @@ async function syncTodosToChat() {
   }
   const todoList = openTodos.map((t, i) => `${i + 1}. ${t.text}`).join('\n');
   const prompt = `Hier sind meine nächsten Todos. Bitte arbeite sie der Reihe nach ab:\n\n${todoList}`;
+  const cwd = tab.cwd;
+  const marked = [];
   try {
     for (const todo of openTodos) {
-      await desktop.todos.update(tab.cwd, todo.id, { status: 'done' });
+      await desktop.todos.update(cwd, todo.id, { status: 'done' });
+      marked.push(todo);
     }
-    await loadTodos(tab.cwd);
   } catch (err) {
+    await reopenTodos(cwd, marked);
     showNotification(`Fehler: ${err.message}`, 'error');
+    return;
+  }
+  // Der Nutzer kann während der Awaits den Tab gewechselt haben: sendMessage()
+  // sendet an den aktiven Tab, also darf nur gesendet werden, wenn es noch derselbe ist.
+  if (activeTabId !== syncTabId || tabs.get(syncTabId) !== tab || tab.isProcessing) {
+    await reopenTodos(cwd, marked);
+    showNotification('Chat wurde gewechselt oder ist beschäftigt — Todos nicht gesendet', 'warning');
     return;
   }
   document.getElementById('chatInput').value = prompt;
   sendMessage();
   showNotification(`${openTodos.length} Todos gesendet ✓`, 'success');
+  await loadTodos(cwd);
+}
+
+/** Setzt bereits als erledigt markierte Todos zurück, wenn das Senden scheitert. */
+async function reopenTodos(cwd, todos) {
+  try {
+    for (const todo of todos) await desktop.todos.update(cwd, todo.id, { status: 'open' });
+  } catch (e) {
+    console.warn('[todos] Zurücksetzen fehlgeschlagen:', e.message);
+  }
+  if (todosCwd === (cwd || null)) await loadTodos(cwd);
 }
 
 function initSlashButtons() {

@@ -6,6 +6,21 @@
 let currentTodos = [];
 /** Project directory the currently shown todos belong to (or null). */
 let todosCwd = null;
+/**
+ * Zählt jede Todo-Anfrage (Laden und Mutationen) hoch. Eine Antwort wird nur
+ * angezeigt, wenn sie noch die neueste ist und ihr Projekt noch das gezeigte
+ * ist — sonst würde eine späte Antwort für Projekt A die Liste von B ersetzen.
+ */
+let _todosRequestGen = 0;
+
+/** Startet eine Anfrage für ein fest gehaltenes Projekt. */
+function beginTodosRequest(cwd) {
+  return { cwd, gen: ++_todosRequestGen };
+}
+
+function isCurrentTodosRequest(request) {
+  return request.gen === _todosRequestGen && request.cwd === todosCwd;
+}
 
 /**
  * Lädt die Todos eines Projekts (cwd) vom Backend und rendert sie.
@@ -20,17 +35,21 @@ let todosCwd = null;
  */
 async function loadTodos(cwd) {
   todosCwd = cwd || null;
+  const request = beginTodosRequest(todosCwd);
   if (!cwd) {
     currentTodos = [];
     renderTodos();
     return;
   }
+  let loaded;
   try {
-    currentTodos = await desktop.todos.list(cwd) || [];
+    loaded = await desktop.todos.list(cwd) || [];
   } catch (e) {
     console.warn('[todos] Laden fehlgeschlagen:', e.message);
-    currentTodos = [];
+    loaded = [];
   }
+  if (!isCurrentTodosRequest(request)) return;
+  currentTodos = loaded;
   renderTodos();
 }
 
@@ -113,7 +132,12 @@ function initTodoDragDrop(container) {
       const byId = new Map(currentTodos.map(t => [t.id, t]));
       currentTodos = orderedIds.map(id => byId.get(id)).filter(Boolean);
       if (todosCwd) {
-        desktop.todos.reorder(todosCwd, orderedIds);
+        const reorderCwd = todosCwd;
+        Promise.resolve(desktop.todos.reorder(reorderCwd, orderedIds)).catch(e => {
+          console.warn('[todos] Sortieren fehlgeschlagen:', e.message);
+          showNotification('Reihenfolge konnte nicht gespeichert werden', 'error');
+          if (reorderCwd === todosCwd) loadTodos(reorderCwd);
+        });
       }
     });
 
@@ -151,14 +175,18 @@ async function addTodo() {
   const input = document.getElementById('todoInput');
   const text = input.value.trim();
   if (!text || !todosCwd) return;
+  const request = beginTodosRequest(todosCwd);
 
+  let updated;
   try {
-    currentTodos = await desktop.todos.add(todosCwd, { text }) || currentTodos;
+    updated = await desktop.todos.add(request.cwd, { text });
   } catch (e) {
     console.warn('[todos] Hinzufügen fehlgeschlagen:', e.message);
     showNotification('Todo konnte nicht hinzugefügt werden', 'error');
     return;
   }
+  if (!isCurrentTodosRequest(request)) return;
+  currentTodos = updated || currentTodos;
   input.value = '';
   renderTodos();
 }
@@ -173,13 +201,17 @@ async function toggleTodo(todoId) {
   const todo = currentTodos.find(t => t.id === todoId);
   if (!todo || !todosCwd) return;
   const newStatus = todo.status === 'done' ? 'open' : 'done';
+  const request = beginTodosRequest(todosCwd);
+  let updated;
   try {
-    currentTodos = await desktop.todos.update(todosCwd, todoId, { status: newStatus }) || currentTodos;
+    updated = await desktop.todos.update(request.cwd, todoId, { status: newStatus });
   } catch (e) {
     console.warn('[todos] Aktualisieren fehlgeschlagen:', e.message);
     showNotification('Todo konnte nicht aktualisiert werden', 'error');
     return;
   }
+  if (!isCurrentTodosRequest(request)) return;
+  currentTodos = updated || currentTodos;
   renderTodos();
 }
 
@@ -191,12 +223,16 @@ async function toggleTodo(todoId) {
  */
 async function deleteTodo(todoId) {
   if (!todosCwd) return;
+  const request = beginTodosRequest(todosCwd);
+  let updated;
   try {
-    currentTodos = await desktop.todos.delete(todosCwd, todoId) || currentTodos;
+    updated = await desktop.todos.delete(request.cwd, todoId);
   } catch (e) {
     console.warn('[todos] Löschen fehlgeschlagen:', e.message);
     showNotification('Todo konnte nicht gelöscht werden', 'error');
     return;
   }
+  if (!isCurrentTodosRequest(request)) return;
+  currentTodos = updated || currentTodos;
   renderTodos();
 }

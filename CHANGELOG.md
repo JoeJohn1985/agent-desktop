@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.30.9] - 2026-11-12 (unveröffentlicht)
+
+### Fixed
+- Todos: Laden und Mutationen halten ihr Projekt vor dem ersten Await fest; späte oder
+  vertauschte Antworten (A -> B -> A) ersetzen die Anzeige eines anderen Projekts nicht mehr.
+  Das Sortieren meldet Speicherfehler und lädt neu.
+- „Todos an Chat senden“: sendet nur, wenn der Chat-Tab unverändert aktiv ist; sonst werden die
+  bereits erledigt markierten Todos wieder geöffnet.
+- Projekt-MCP-Server: nur der neueste Ladevorgang setzt die Liste; globale Änderungen während
+  des Ladens gehen nicht verloren, der Tab-Kontext wird nur für das passende Projekt gesetzt.
+- MCP-Verwaltung: bei überlappenden Aktionen übernimmt nur die neueste Antwort die Serverliste.
+
+### Changed
+- Architektur-Paket 2 (A03/A04) umgesetzt.
+
 ## [1.30.8] - 2026-11-12 (unveröffentlicht)
 
 ### Fixed

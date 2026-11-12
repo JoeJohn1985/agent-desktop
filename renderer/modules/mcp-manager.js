@@ -144,12 +144,18 @@ function showMcpError(message) {
   document.getElementById('mcpManagerError').textContent = message || '';
 }
 
+let _mcpActionSeq = 0;
+
 async function runMcpAction(action) {
+  const seq = ++_mcpActionSeq;
   try {
     const result = await action();
     if (!result.success) throw new Error(result.error || 'MCP-Aktion fehlgeschlagen.');
-    applyAppMcpServers(result.servers);
-    showMcpError('');
+    // Eine neuere Aktion liefert die vollständige, aktuellere Serverliste.
+    if (seq === _mcpActionSeq) {
+      applyAppMcpServers(result.servers);
+      showMcpError('');
+    }
     return true;
   } catch (e) {
     showMcpError(e.message);
