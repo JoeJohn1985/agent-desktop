@@ -196,50 +196,13 @@ function openSessionCardMenu(sessionId, btn) {
 function startSessionRename(sessionId, card) {
   const titleTextEl = card.querySelector('.session-card__title-text');
   if (!titleTextEl) return;
-  const currentName = getSessionName(sessionId) || titleTextEl.textContent;
-
-  const input = document.createElement('input');
-  input.className = 'session-card__rename-input';
-  input.type = 'text';
-  input.value = currentName;
-
-  titleTextEl.style.display = 'none';
-  titleTextEl.insertAdjacentElement('afterend', input);
-  input.focus();
-  input.select();
-
-  let committed = false;
-  const commit = async () => {
-    if (committed) return;
-    committed = true;
-    const newName = input.value.trim();
-    if (newName && newName !== currentName) {
-      try {
-        if (!await renameSession(sessionId, newName)) {
-          committed = false;
-          input.focus();
-          return;
-        }
-      } catch (error) {
-        showNotification('Chat konnte nicht umbenannt werden: ' + error.message, 'error');
-        committed = false;
-        input.focus();
-        return;
-      }
-    }
-    input.remove();
-    titleTextEl.style.display = '';
-  };
-
-  input.addEventListener('mousedown', (e) => e.stopPropagation());
-  input.addEventListener('click', (e) => e.stopPropagation());
-  input.addEventListener('blur', commit);
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
-    if (e.key === 'Escape') { input.value = currentName; input.blur(); }
+  startInlineRename({
+    titleEl: titleTextEl,
+    className: 'session-card__rename-input',
+    currentName: getSessionName(sessionId) || titleTextEl.textContent,
+    save: (name) => renameSession(sessionId, name),
   });
 }
-
 /**
  * Open a folder dialog to pick/change the CWD for a session card.
  * Updates persistent storage and any open tabs using this session.

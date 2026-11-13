@@ -203,6 +203,66 @@ function showNotification(message, type = 'info') {
   }, TOAST_DISPLAY_MS);
 }
 
+// ── Inline-Umbenennen ─────────────────────────────────────────
+/** Anzeigename eines Chats ohne das Standard-Emoji-Präfix des Tab-Labels. */
+function chatNameFromLabel(label) {
+  return String(label || '').replace(/^(🤖|🔌)\s*/, '');
+}
+
+/**
+ * Ersetzt ein Titel-Element durch ein Eingabefeld (Tab und Sidebar-Karte
+ * verwenden dieselbe Logik). Enter/Verlassen speichert über `save`, Esc verwirft.
+ * Schlägt `save` fehl (false oder Exception), bleibt das Feld offen.
+ * @param {object} opts
+ * @param {HTMLElement} opts.titleEl - Element, das ausgeblendet wird.
+ * @param {string} opts.className - CSS-Klasse des Eingabefelds.
+ * @param {string} opts.currentName - Vorbelegter, aktueller Name.
+ * @param {(name: string) => Promise<boolean>} opts.save
+ */
+function startInlineRename({ titleEl, className, currentName, save }) {
+  const input = document.createElement('input');
+  input.className = className;
+  input.type = 'text';
+  input.value = currentName;
+
+  titleEl.style.display = 'none';
+  titleEl.insertAdjacentElement('afterend', input);
+  input.focus();
+  input.select();
+
+  let committed = false;
+  const commit = async () => {
+    if (committed) return;
+    committed = true;
+    const newName = input.value.trim();
+    if (newName && newName !== currentName) {
+      try {
+        if (!await save(newName)) {
+          committed = false;
+          input.focus();
+          return;
+        }
+      } catch (error) {
+        showNotification('Chat konnte nicht umbenannt werden: ' + error.message, 'error');
+        committed = false;
+        input.focus();
+        return;
+      }
+    }
+    input.remove();
+    titleEl.style.display = '';
+  };
+
+  // Klicks im Feld dürfen nicht zum Tab/zur Karte durchreichen (würde neu rendern und das Feld zerstören).
+  input.addEventListener('mousedown', (e) => e.stopPropagation());
+  input.addEventListener('click', (e) => e.stopPropagation());
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+    if (e.key === 'Escape') { input.value = currentName; input.blur(); }
+  });
+}
+
 // ── Tooltips ──────────────────────────────────────────────────
 /**
  * Global delegated tooltip: any element with a `data-tooltip` attribute gets

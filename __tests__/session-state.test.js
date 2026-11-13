@@ -45,6 +45,12 @@ function harness(prefs = {}) {
     const node = ast.body.find(item => item.type === 'FunctionDeclaration' && item.id.name === name);
     vm.runInContext(app.slice(...node.range), context);
   }
+  const utils = read('renderer\\modules\\utils.js');
+  const utilsAst = espree.parse(utils, { ecmaVersion: 'latest', sourceType: 'script', range: true });
+  for (const name of ['chatNameFromLabel', 'startInlineRename']) {
+    const node = utilsAst.body.find(item => item.type === 'FunctionDeclaration' && item.id.name === name);
+    vm.runInContext(utils.slice(...node.range), context);
+  }
   vm.runInContext(read('renderer\\modules\\session-state.js'), context);
   vm.runInContext(read('renderer\\modules\\tabs.js'), context);
   vm.runInContext(read('renderer\\modules\\sessions-sidebar.js'), context);
@@ -81,7 +87,7 @@ describe('production session commands and both actual UI entrypoints', () => {
     h.context.tabs.set('a', h.tab());
     h.context.tabs.set('b', h.tab());
     const label = { textContent: 'Old', style: {} };
-    if (origin === 'header') h.context.startTabRename('a', { insertBefore: jest.fn() }, label);
+    if (origin === 'header') h.context.startTabRename('a', {}, { ...label, insertAdjacentElement: jest.fn() });
     else h.context.startSessionRename('copilot::one', { querySelector: () => ({
       ...label, insertAdjacentElement: jest.fn(),
     }) });
@@ -95,12 +101,19 @@ describe('production session commands and both actual UI entrypoints', () => {
     expect(h.context.desktop.preferences.write).toHaveBeenCalled();
   });
 
+  it('prefills the same name in both entrypoints, also for provider-prefixed tab labels', () => {
+    const h = harness({ namedSessions: { one: { name: 'Old' } } });
+    h.context.tabs.set('a', { ...h.tab('claude-code'), label: '🔌 Claude Code', _sessionName: undefined });
+    h.context.startTabRename('a', {}, { style: {}, insertAdjacentElement: jest.fn() });
+    expect(h.inputs[0].value).toBe('Claude Code');
+  });
+
   it('does not report rename success on false or rejected persistence; input is retryable', async () => {
     const h = harness({ namedSessions: { one: { name: 'Old' } } });
     const tab = h.tab();
     h.context.tabs.set('a', tab);
     h.context.desktop.preferences.write.mockResolvedValueOnce(false);
-    h.context.startTabRename('a', { insertBefore: jest.fn() }, { style: {} });
+    h.context.startTabRename('a', {}, { style: {}, insertAdjacentElement: jest.fn() });
     h.inputs[0].value = 'New';
     await h.inputs[0].handlers.blur();
     expect(tab.label).toBe('🤖 Old');

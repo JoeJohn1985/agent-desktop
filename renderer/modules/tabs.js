@@ -314,7 +314,7 @@ function renderTabs() {
       el.appendChild(badge);
     }
 
-    const fullLabel = tab.label.replace(/^(🤖|🔌)\s*/, '');
+    const fullLabel = chatNameFromLabel(tab.label);
 
     // Provider brand icon before the tab name (instead of the app logo).
     const iconWrap = document.createElement('span');
@@ -437,53 +437,10 @@ function reorderTabs(draggedId, targetId) {
 function startTabRename(tabId, tabEl, labelSpan) {
   const tab = tabs.get(tabId);
   if (!tab) return;
-
-  // Replace label with input
-  const input = document.createElement('input');
-  input.className = 'tab__rename-input';
-  input.value = tab.label.replace(/^🤖\s*/, '');
-  input.type = 'text';
-
-  labelSpan.style.display = 'none';
-  tabEl.insertBefore(input, labelSpan.nextSibling);
-  input.focus();
-  input.select();
-
-  let committed = false;
-  const commit = async () => {
-    if (committed) return;
-    committed = true;
-    const newName = input.value.trim();
-    if (newName && newName !== tab.label.replace(/^🤖\s*/, '')) {
-      try {
-        if (!await renameChat(tabId, newName)) {
-          committed = false;
-          input.focus();
-          return;
-        }
-      } catch (error) {
-        showNotification('Chat konnte nicht umbenannt werden: ' + error.message, 'error');
-        committed = false;
-        input.focus();
-        return;
-      }
-    }
-    input.remove();
-    labelSpan.style.display = '';
-  };
-
-  // Prevent clicks/mousedowns inside the input from bubbling to the tab
-  // element, which would trigger switchTab() → renderTabs() and destroy
-  // the input before the user has finished editing.
-  input.addEventListener('mousedown', (e) => e.stopPropagation());
-  input.addEventListener('click', (e) => e.stopPropagation());
-
-  input.addEventListener('blur', commit);
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
-    if (e.key === 'Escape') {
-      input.value = tab.label.replace(/^🤖\s*/, '');
-      input.blur();
-    }
+  startInlineRename({
+    titleEl: labelSpan,
+    className: 'tab__rename-input',
+    currentName: chatNameFromLabel(tab.label),
+    save: (name) => renameChat(tabId, name),
   });
 }

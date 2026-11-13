@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.30.18] - 2026-11-13 (unveröffentlicht)
+
+### Fixed
+- Umbenennen im Tab und in der Sidebar nutzt dieselbe Funktion (`startInlineRename`); vorher gab es zwei
+  Kopien. Tabs mit Provider-Präfix (`🔌 …`) zeigen im Eingabefeld nun den Namen ohne Emoji, wie in der Sidebar.
+
 ## [1.30.17] - 2026-11-13 (unveröffentlicht)
 
 ### Fixed

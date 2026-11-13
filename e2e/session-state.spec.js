@@ -13,6 +13,13 @@ const preferenceFunctions = ['getPref', 'setPref', '_flushPrefs'].map(name => {
   return app.slice(...node.range);
 }).join('\n');
 
+const utilsSource = fs.readFileSync(path.join(root, 'renderer', 'modules', 'utils.js'), 'utf8');
+const utilsAst = espree.parse(utilsSource, { ecmaVersion: 'latest', sourceType: 'script', range: true });
+const renameFunctions = ['chatNameFromLabel', 'startInlineRename'].map(name => {
+  const node = utilsAst.body.find(item => item.type === 'FunctionDeclaration' && item.id.name === name);
+  return utilsSource.slice(...node.range);
+}).join('\n');
+
 test.use({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
 
 test('real header and sidebar rename share durable session identity in the browser', async ({ page }) => {
@@ -48,6 +55,7 @@ test('real header and sidebar rename share durable session identity in the brows
     function escapeAttr(value) { return escapeHtml(value).replaceAll('"', '&quot;'); }
     function emptyStateHtml() { return ''; }
     ${preferenceFunctions}
+    ${renameFunctions}
   ` });
   for (const file of ['session-state', 'tabs', 'sessions-sidebar']) {
     await page.addScriptTag({ path: path.join(root, 'renderer', 'modules', file + '.js') });
