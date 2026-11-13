@@ -4,6 +4,7 @@
 
 /** @type {Array<{id: string, text: string, status: 'open'|'done'}>} */
 let currentTodos = [];
+let todosLoadError = null; // Meldung, wenn das Laden fehlschlug (unterscheidet "Fehler" von "leer")
 /** Project directory the currently shown todos belong to (or null). */
 let todosCwd = null;
 /**
@@ -38,18 +39,22 @@ async function loadTodos(cwd) {
   const request = beginTodosRequest(todosCwd);
   if (!cwd) {
     currentTodos = [];
+    todosLoadError = null;
     renderTodos();
     return;
   }
   let loaded;
+  let loadError = null;
   try {
     loaded = await desktop.todos.list(cwd) || [];
   } catch (e) {
     console.warn('[todos] Laden fehlgeschlagen:', e.message);
     loaded = [];
+    loadError = e.message || 'Unbekannter Fehler';
   }
   if (!isCurrentTodosRequest(request)) return;
   currentTodos = loaded;
+  todosLoadError = loadError;
   renderTodos();
 }
 
@@ -61,7 +66,9 @@ function renderTodos() {
   const container = document.getElementById('todoList');
 
   if (currentTodos.length === 0) {
-    container.innerHTML = emptyStateHtml('✅', 'Keine Todos vorhanden');
+    container.innerHTML = todosLoadError
+      ? emptyStateHtml('⚠️', 'Todos konnten nicht geladen werden: ' + todosLoadError)
+      : emptyStateHtml('✅', 'Keine Todos vorhanden');
     return;
   }
 

@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { randomUUID } = require('crypto');
+const { writeFileAtomic } = require('./atomic-write');
 
 function localParts(epoch, zone) {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -139,9 +140,7 @@ class ScheduledTasks {
   }
 
   save() {
-    fs.mkdirSync(path.dirname(this.file), { recursive: true });
-    fs.writeFileSync(`${this.file}.new`, JSON.stringify(this.state), { mode: 0o600 });
-    fs.renameSync(`${this.file}.new`, this.file);
+    writeFileAtomic(this.file, JSON.stringify(this.state), { mode: 0o600 });
     this.notify(this.snapshot());
   }
 

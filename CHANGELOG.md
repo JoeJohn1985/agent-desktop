@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.30.19] - 2026-11-13 (unveröffentlicht)
+
+### Fixed
+- Die Provider-Schlüsseldatei (`provider-keys.enc`) wird atomar geschrieben. Ist sie vorhanden, aber nicht lesbar,
+  wird sie vor dem Überschreiben als `.corrupt-<Zeit>` gesichert, statt dass ein neuer Schlüssel die übrigen
+  stillschweigend löscht.
+- Ein Ladefehler der Todos erscheint als Fehlermeldung statt als „Keine Todos vorhanden“.
+
+### Changed
+- Preferences, geplante Aufgaben, MCP-Konfiguration und Schlüsseldatei nutzen dieselbe Schreibfunktion
+  (`writeFileAtomic` in `src/atomic-write.js`); vorher gab es drei Varianten (direkt, `.new`, `.tmp`).
+
 ## [1.30.18] - 2026-11-13 (unveröffentlicht)
 
 ### Fixed

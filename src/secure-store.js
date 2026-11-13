@@ -9,12 +9,15 @@
 const fs = require('fs');
 const path = require('path');
 const { app, safeStorage } = require('electron');
+const { writeFileAtomic } = require('./atomic-write');
 
 // Providers that may store an API key. GLM needs a key too; Ollama is keyless
 // but listed so providers:status reports it consistently. (Copilot uses the CLI.)
 const KNOWN_PROVIDERS = require('./provider-registry').KEY_STORING;
 
 let _filePath = null;
+// Gesetzt, wenn die Schlüsseldatei existiert, aber nicht lesbar ist: vor dem Überschreiben wird sie gesichert.
+let unreadableStore = false;
 
 function filePath() {
   if (!_filePath) {
@@ -44,14 +47,22 @@ function readStore() {
   try {
     const raw = fs.readFileSync(filePath(), 'utf-8');
     const obj = JSON.parse(raw);
-    return obj && typeof obj === 'object' ? obj : {};
-  } catch (_) {
+    if (obj && typeof obj === 'object') return obj;
+    unreadableStore = true;
+    return {};
+  } catch (e) {
+    // Eine fehlende Datei ist normal; jede andere Störung darf den Bestand nicht stillschweigend überschreiben.
+    if (e?.code !== 'ENOENT') unreadableStore = true;
     return {};
   }
 }
 
 function writeStore(store) {
-  fs.writeFileSync(filePath(), JSON.stringify(store), { mode: 0o600 });
+  if (unreadableStore) {
+    try { fs.copyFileSync(filePath(), `${filePath()}.corrupt-${Date.now()}`); } catch (_) { /* nichts zu sichern */ }
+    unreadableStore = false;
+  }
+  writeFileAtomic(filePath(), JSON.stringify(store), { mode: 0o600 });
 }
 
 /**

@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const { validatePolicies } = require('./auto-compaction');
+const { writeFileAtomic } = require('./atomic-write');
 
 /**
  * Preferences module — handles reading/writing with backup and defaults.
@@ -80,7 +81,7 @@ function createPreferencesManager(prefsPath) {
       if (fs.existsSync(prefsPath) && isValidFile(prefsPath)) {
         try { fs.copyFileSync(prefsPath, bakPath); } catch (_e) {}
       }
-      fs.writeFileSync(prefsPath, JSON.stringify(prefs, null, 2), 'utf-8');
+      writeFileAtomic(prefsPath, JSON.stringify(prefs, null, 2));
       return true;
     } catch (e) {
       // Surface the error so callers (main.js) can log it instead of

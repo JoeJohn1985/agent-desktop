@@ -10,6 +10,7 @@ const { SSEClientTransport } = require('@modelcontextprotocol/sdk/client/sse.js'
 const { UnauthorizedError } = require('@modelcontextprotocol/sdk/client/auth.js');
 const { McpError } = require('@modelcontextprotocol/sdk/types.js');
 const { AppOAuthProvider } = require('./oauth');
+const { writeFileAtomic } = require('../atomic-write');
 const { REQUESTS, NOTIFICATIONS, bridgeCapabilities } = require('./protocol');
 
 const MAX_BODY_BYTES = 2 * 1024 * 1024;
@@ -140,9 +141,7 @@ class AppMcpManager {
     return this.list();
   }
   writeConfigs(values) {
-    fs.mkdirSync(path.dirname(this.configPath), { recursive: true });
-    fs.writeFileSync(this.configPath + '.tmp', JSON.stringify(values, null, 2), { mode: 0o600 });
-    fs.renameSync(this.configPath + '.tmp', this.configPath);
+    writeFileAtomic(this.configPath, JSON.stringify(values, null, 2), { mode: 0o600 });
   }
   async remove(id) {
     this.config(id);
@@ -384,9 +383,7 @@ class AppMcpManager {
     const slot = scheduler ? ['runtimeConfigPath', 'runtimeConfigContent'] : ['runtimeConfigPathLimited', 'runtimeConfigContentLimited'];
     const file = this[slot[0]];
     if (content !== this[slot[1]]) {
-      fs.mkdirSync(path.dirname(file), { recursive: true });
-      fs.writeFileSync(file + '.tmp', content, { mode: 0o600 });
-      fs.renameSync(file + '.tmp', file);
+      writeFileAtomic(file, content, { mode: 0o600 });
       this[slot[1]] = content;
     }
     return file;

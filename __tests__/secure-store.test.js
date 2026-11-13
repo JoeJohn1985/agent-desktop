@@ -93,4 +93,24 @@ describe('secure-store', () => {
   test('getKey ohne je gespeicherten Key liefert null', () => {
     expect(secureStore.getKey('claude-code-ssh')).toBeNull();
   });
+
+  test('beschädigte Schlüsseldatei wird vor dem Überschreiben gesichert', () => {
+    const file = path.join(userDataDir, 'provider-keys.enc');
+    fs.writeFileSync(file, '{kaputt');
+    secureStore.setKey('anthropic', 'sk-neu');
+    const backups = fs.readdirSync(userDataDir).filter(n => n.startsWith('provider-keys.enc.corrupt-'));
+    expect(backups).toHaveLength(1);
+    expect(fs.readFileSync(path.join(userDataDir, backups[0]), 'utf-8')).toBe('{kaputt');
+    expect(secureStore.getKey('anthropic')).toBe('sk-neu');
+  });
+
+  test('fehlende Datei erzeugt keine Sicherung', () => {
+    secureStore.setKey('anthropic', 'x');
+    expect(fs.readdirSync(userDataDir).filter(n => n.includes('corrupt'))).toHaveLength(0);
+  });
+
+  test('schreibt atomar: keine .tmp-Datei bleibt liegen', () => {
+    secureStore.setKey('anthropic', 'x');
+    expect(fs.existsSync(path.join(userDataDir, 'provider-keys.enc.tmp'))).toBe(false);
+  });
 });

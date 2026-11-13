@@ -4,7 +4,7 @@ const path = require('path');
 const vm = require('vm');
 jest.mock('fs', () => ({
   existsSync: jest.fn(), readFileSync: jest.fn(), writeFileSync: jest.fn(),
-  copyFileSync: jest.fn(), mkdirSync: jest.fn(),
+  copyFileSync: jest.fn(), mkdirSync: jest.fn(), renameSync: jest.fn(),
 }));
 const fs = require('fs');
 const { createPreferencesManager } = require('../src/preferences');
@@ -173,6 +173,7 @@ test('Preferences validieren vor jeder Dateiveränderung und bleiben nach Neusta
   fs.writeFileSync.mockImplementation((file, content) => files.set(file, content));
   fs.readFileSync.mockImplementation(file => files.get(file));
   fs.copyFileSync.mockImplementation((file, copy) => files.set(copy, files.get(file)));
+  fs.renameSync.mockImplementation((from, to) => { files.set(to, files.get(from)); files.delete(from); });
   const prefsPath = path.join(__dirname, 'virtual-preferences.json');
   const manager = createPreferencesManager(prefsPath);
   const settings = { autoCompaction: { copilot: { enabled: false, thresholdPercent: 55 } }, existing: true };

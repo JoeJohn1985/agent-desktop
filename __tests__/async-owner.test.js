@@ -35,6 +35,17 @@ describe('Todos: Antworten gehören fest zu ihrem Projekt', () => {
     expect(run(context, 'todosCwd')).toBe('B');
   });
 
+  test('Ladefehler wird als Fehlerzustand angezeigt, nicht als leere Liste', async () => {
+    const context = todoContext({ todos: { list: jest.fn().mockRejectedValue(new Error('Zugriff verweigert')) } });
+    const rendered = [];
+    context.emptyStateHtml = (icon, text) => { rendered.push(text); return ''; };
+    await run(context, "loadTodos('A')");
+    expect(rendered.at(-1)).toContain('Zugriff verweigert');
+    context.desktop.todos.list = jest.fn().mockResolvedValue([]);
+    await run(context, "loadTodos('A')");
+    expect(rendered.at(-1)).toBe('Keine Todos vorhanden');
+  });
+
   test('A -> B -> A: nur die letzte Anfrage für A gewinnt, auch gegen eine alte A-Antwort', async () => {
     const first = deferred();
     const third = deferred();
