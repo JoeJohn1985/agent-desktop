@@ -5,6 +5,8 @@ const {
   truncatePath,
   formatDate,
   formatDateTime,
+  formatUsd,
+  formatAic,
   formatMessageTime,
   escapeHtml,
   escapeAttr,
@@ -183,6 +185,20 @@ describe('formatDateTime', () => {
   it('gibt bei ungültigen Werten einen leeren String zurück', () => {
     expect(formatDateTime('kein Datum')).toBe('');
     expect(formatDateTime(undefined)).toBe('');
+  });
+});
+
+// ── formatUsd / formatAic ────────────────────────────────────
+describe('formatUsd / formatAic', () => {
+  it('zeigt Beträge unter einem Cent mit vier Nachkommastellen', () => {
+    expect(formatUsd(0.0042)).toBe('$0.0042');
+    expect(formatUsd(0)).toBe('$0.00');
+    expect(formatUsd(1.234)).toBe('$1.23');
+    expect(formatUsd(undefined)).toBe('$0.00');
+  });
+  it('formatiert AIC mit zwei Nachkommastellen', () => {
+    expect(formatAic(12.3456)).toBe('12.35');
+    expect(formatAic(null)).toBe('0.00');
   });
 });
 

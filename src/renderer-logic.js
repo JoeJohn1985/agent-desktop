@@ -81,6 +81,18 @@ function formatDateTime(value, timeZone) {
   return d.toLocaleString('de-DE', timeZone ? { timeZone } : undefined);
 }
 
+/** USD-Betrag für die Anzeige; unter einem Cent vier Nachkommastellen. */
+function formatUsd(v) {
+  const n = Number(v) || 0;
+  if (n > 0 && n < 0.01) return '$' + n.toFixed(4);
+  return '$' + n.toFixed(2);
+}
+
+/** AIC-Betrag (100 AIC = 1 USD) mit zwei Nachkommastellen. */
+function formatAic(v) {
+  return (Number(v) || 0).toFixed(2);
+}
+
 /**
  * Escapes HTML-special characters in a string (no DOM needed).
  */
@@ -1383,6 +1395,8 @@ const _api = {
   truncatePath,
   formatDate,
   formatDateTime,  formatMessageTime,
+  formatUsd,
+  formatAic,
   escapeHtml,
   escapeAttr,
   escapeAttrJs,

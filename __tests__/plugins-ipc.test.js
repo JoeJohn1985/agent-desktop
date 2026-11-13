@@ -172,6 +172,17 @@ describe('plugin:list', () => {
     expect(opts.shell).toBeUndefined();
     expect(opts.timeout).toBe(15000);
   });
+
+  test('nutzt das übergebene Programm statt des Standardnamens', async () => {
+    registerPluginsIPC({ binary: 'C:\\tools\\copilot.exe' });
+    try {
+      mockExecFileSuccess('');
+      await handler();
+      expect(mockExecFile.mock.calls[0][0]).toBe('C:\\tools\\copilot.exe');
+    } finally {
+      registerPluginsIPC({});
+    }
+  });
 });
 
 // ══════════════════════════════════════════════════════════════
@@ -672,6 +683,7 @@ describe('Plugin IPC — Datei-Integrität', () => {
   test('plugins-ipc.js verwendet ausschließlich execFile für CLI-Aufrufe', () => {
     const filePath = path.join(ROOT, 'src', 'ipc', 'plugins-ipc.js');
     const content = fs.readFileSync(filePath, 'utf-8');
-    expect(content).toMatch(/execFile\('copilot'/);
+    expect(content).toMatch(/execFile\(binary,/);
+    expect(content).not.toMatch(/execFile\('copilot'/);
   });
 });

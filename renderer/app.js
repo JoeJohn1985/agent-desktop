@@ -1124,6 +1124,8 @@ const {
   estimateCostUsdDelta,
   getModelPricing,
   setDynamicPricing,
+  formatUsd,
+  formatAic,
 } = window.RendererLogic;
 
 /** Load official Copilot prices plus the public fallback in the background. */
@@ -1144,12 +1146,6 @@ async function initDynamicPricing() {
   }
 }
 
-/** Format a USD amount for display (more precision for tiny amounts). */
-function formatUsd(v) {
-  const n = Number(v) || 0;
-  if (n > 0 && n < 0.01) return '$' + n.toFixed(4);
-  return '$' + n.toFixed(2);
-}
 // Other RendererLogic helpers (parseTokenK, estimateCredits, buildCostBuckets,
 // aggregateCostBySession, trimCostLog) are used internally by the above or
 // consumed directly by modules/costs.js via window.RendererLogic.
@@ -1325,12 +1321,12 @@ function updateUsageDisplay(parsed, tokens, fullText) {
       if (usage.incompleteTail || usage.pendingUsage?.some(r => r.ts === null
         || (r.ts >= today.startMs && r.ts < today.endMs))) today.complete = false;
       el.textContent = today.complete
-        ? `Heute: ${today.aic.toFixed(2)} AIC · ${formatUsd(today.usd)}`
+        ? `Heute: ${formatAic(today.aic)} AIC · ${formatUsd(today.usd)}`
         : today.usd > 0
-          ? `Heute: mindestens ${today.aic.toFixed(2)} AIC · ${formatUsd(today.usd)}`
+          ? `Heute: mindestens ${formatAic(today.aic)} AIC · ${formatUsd(today.usd)}`
           : 'Heute: Kosten nicht vollständig zuordenbar';
-      const unclear = today.unclearUsd > 0 ? ` Zeitlich nicht zuordenbar (heute oder gestern): ${(today.unclearUsd * 100).toFixed(2)} AIC · ${formatUsd(today.unclearUsd)}.` : '';
-      el.title = `Diese Session, lokaler Tag 00:00 bis nächstes 00:00. ${today.complete ? '' : `Sicher zugeordnet: ${today.aic.toFixed(2)} AIC · ${formatUsd(today.usd)}.${unclear} Fehlende Zeitdaten werden nicht geschätzt. `}Gesamt: ${usage.aic.toFixed(2)} AIC · ${formatUsd(usage.usd)}. Stand: ${formatDateTime(usage.asOf)}. CLI-Verbrauch; 100 AIC = 1 USD. Keine bestätigte Kontoabbuchung.`;
+      const unclear = today.unclearUsd > 0 ? ` Zeitlich nicht zuordenbar (heute oder gestern): ${formatAic(today.unclearUsd * 100)} AIC · ${formatUsd(today.unclearUsd)}.` : '';
+      el.title = `Diese Session, lokaler Tag 00:00 bis nächstes 00:00. ${today.complete ? '' : `Sicher zugeordnet: ${formatAic(today.aic)} AIC · ${formatUsd(today.usd)}.${unclear} Fehlende Zeitdaten werden nicht geschätzt. `}Gesamt: ${formatAic(usage.aic)} AIC · ${formatUsd(usage.usd)}. Stand: ${formatDateTime(usage.asOf)}. CLI-Verbrauch; 100 AIC = 1 USD. Keine bestätigte Kontoabbuchung.`;
     } else {
       el.textContent = tab?.sessionId ? 'Verbrauch wird geladen …' : 'Heute: 0,00 AIC · $0.00';
       el.title = 'Heutiger CLI-protokollierter Verbrauch dieser Session';

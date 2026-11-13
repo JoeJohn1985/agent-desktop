@@ -309,14 +309,14 @@ function renderCostsBreakdown(entries, sessionMap, groupBy) {
     return `<div class="costs-breakdown__row">
       <div class="costs-breakdown__dot" style="background:${color}"></div>
       <span class="costs-breakdown__name">${escapeHtml(name)}</span>
-      <span class="costs-breakdown__value">$${val.toFixed(2)}</span>
+      <span class="costs-breakdown__value">${window.RendererLogic.formatUsd(val)}</span>
     </div>`;
   }).join('');
 
   html += `<div class="costs-breakdown__row" style="margin-top:4px;">
     <div class="costs-breakdown__dot"></div>
     <span class="costs-breakdown__name costs-breakdown__name--total">Gesamt</span>
-    <span class="costs-breakdown__value">$${grand.toFixed(2)}</span>
+    <span class="costs-breakdown__value">${window.RendererLogic.formatUsd(grand)}</span>
   </div>`;
 
   el.innerHTML = html;

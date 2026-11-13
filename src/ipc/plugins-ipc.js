@@ -13,12 +13,12 @@ function validatePluginArg(value) {
   return SAFE_PLUGIN_NAME.test(value);
 }
 
-function registerPluginsIPC({ ipcMain = defaultIpcMain } = {}) {
+function registerPluginsIPC({ ipcMain = defaultIpcMain, binary = 'copilot' } = {}) {
 
   ipcMain.handle('plugin:list', async () => {
     const { execFile } = require('child_process');
     return new Promise((resolve) => {
-      execFile('copilot', ['plugin', 'list'], {
+      execFile(binary, ['plugin', 'list'], {
         timeout: 15000,
       }, (_error, stdout, stderr) => {
         try {
@@ -72,7 +72,7 @@ function registerPluginsIPC({ ipcMain = defaultIpcMain } = {}) {
       }
       const { execFile } = require('child_process');
       return new Promise((resolve) => {
-        execFile('copilot', ['plugin', subcommand, value], { timeout }, (error, stdout, stderr) => {
+        execFile(binary, ['plugin', subcommand, value], { timeout }, (error, stdout, stderr) => {
           if (error) {
             return resolve({
               success: false,
@@ -93,7 +93,7 @@ function registerPluginsIPC({ ipcMain = defaultIpcMain } = {}) {
   ipcMain.handle('plugin:marketplace-list', async () => {
     const { execFile } = require('child_process');
     return new Promise((resolve) => {
-      execFile('copilot', ['plugin', 'marketplace', 'list'], {
+      execFile(binary, ['plugin', 'marketplace', 'list'], {
         timeout: 15000,
       }, (_error, stdout, stderr) => {
         try {
@@ -140,7 +140,7 @@ function registerPluginsIPC({ ipcMain = defaultIpcMain } = {}) {
     }
     const { execFile } = require('child_process');
     return new Promise((resolve) => {
-      execFile('copilot', ['plugin', 'marketplace', 'browse', name], {
+      execFile(binary, ['plugin', 'marketplace', 'browse', name], {
         timeout: 60000,
       }, (error, stdout, stderr) => {
         try {
@@ -184,7 +184,7 @@ function registerPluginsIPC({ ipcMain = defaultIpcMain } = {}) {
     }
     const { execFile } = require('child_process');
     return new Promise((resolve) => {
-      execFile('copilot', ['plugin', 'marketplace', 'add', source], {
+      execFile(binary, ['plugin', 'marketplace', 'add', source], {
         timeout: 30000,
       }, (error, stdout, stderr) => {
         if (error) {
@@ -208,7 +208,7 @@ function registerPluginsIPC({ ipcMain = defaultIpcMain } = {}) {
     }
     const { execFile } = require('child_process');
     return new Promise((resolve) => {
-      execFile('copilot', ['plugin', 'marketplace', 'remove', name], {
+      execFile(binary, ['plugin', 'marketplace', 'remove', name], {
         timeout: 15000,
       }, (error, stdout, stderr) => {
         if (error) {

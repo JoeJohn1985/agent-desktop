@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.30.17] - 2026-11-13 (unveröffentlicht)
+
+### Fixed
+- Statusleiste und Kostenansicht formatieren USD-Beträge einheitlich (`formatUsd`): Beträge unter einem
+  Cent erscheinen nicht mehr als `$0.00`. AIC-Werte laufen über `formatAic`.
+
+### Changed
+- `plugins-ipc.js` ruft das Copilot-Programm über den übergebenen `binary` auf (`COPILOT_BIN` aus `main.js`),
+  statt den Namen fest einzutragen.
+
 ## [1.30.16] - 2026-11-12 (unveröffentlicht)
 
 ### Fixed

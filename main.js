@@ -1831,7 +1831,7 @@ registerTestsIPC({ ipcMain, __dirname, TEST_RUN_TIMEOUT_MS, TEST_COVERAGE_TIMEOU
 
 // Plugins → src/ipc/plugins-ipc.js
 const { registerPluginsIPC } = require('./src/ipc/plugins-ipc');
-registerPluginsIPC({ ipcMain });
+registerPluginsIPC({ ipcMain, binary: COPILOT_BIN });
 
 /** @ipc folders:read — Returns all configured folder paths. @returns {Object} */
 // Folders
