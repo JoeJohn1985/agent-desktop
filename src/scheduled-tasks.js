@@ -231,6 +231,10 @@ class ScheduledTasks {
       if (!task.missed || this.busy || this.state.runs.some(r => r.taskId === id && ['running', 'attention'].includes(r.status))) throw new Error('Kein Nachholen möglich; ggf. läuft bereits eine Aufgabe.');
       this.launch(task, true);
       return;
+    } else if (action === 'dismissMissed') {
+      if (confirmed !== true) throw new Error('Verwerfen muss ausdrücklich bestätigt werden.');
+      if (!task.missed) throw new Error('Keine verpassten Termine vorhanden.');
+      task.missed = 0;
     } else throw new Error('Unbekannte Aktion.');
     this.save();
   }

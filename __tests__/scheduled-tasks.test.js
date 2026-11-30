@@ -73,6 +73,20 @@ test('wake bundles missed occurrences without running and catch-up requires conf
   expect(task.missed).toBe(0);
 });
 
+test('dismissing missed occurrences needs confirmation, runs nothing and keeps the schedule', () => {
+  const task = scheduler.upsert(input());
+  clock = localEpoch('2026-12-01T10:00', 'Europe/Berlin');
+  scheduler.tick(true);
+  const next = task.nextAt;
+  expect(() => scheduler.action(task.id, 'dismissMissed')).toThrow('bestätigt');
+  expect(task.missed).toBe(3);
+  scheduler.action(task.id, 'dismissMissed', true);
+  expect(task.missed).toBe(0);
+  expect(task.nextAt).toBe(next);
+  expect(execute).not.toHaveBeenCalled();
+  expect(() => scheduler.action(task.id, 'dismissMissed', true)).toThrow('Keine verpassten');
+});
+
 test('one-off missed, paused and deleted tasks never auto-execute', () => {
   const task = scheduler.upsert({ ...input(), weeks: 0 });
   scheduler.action(task.id, 'pause');

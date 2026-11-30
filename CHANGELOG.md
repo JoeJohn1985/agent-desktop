@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.30.20] - 2026-11-30 (unveröffentlicht)
+
+### Added
+- Geplante Aufgaben: „Verpasste verwerfen“ setzt den Zähler verpasster Termine nach Rückfrage auf 0, ohne zu laufen
+  und ohne den Wiederholungsplan zu ändern. Damit verschwindet die Anzeige in der Sidebar, ohne nachzuholen.
+
 ## [1.30.19] - 2026-11-13 (unveröffentlicht)
 
 ### Fixed

@@ -134,12 +134,12 @@ function drawScheduledTasks() {
     card.appendChild(detail);
     const actions = document.createElement('div');
     actions.className = 'scheduled-form__actions';
-    for (const [label, action] of [['Bearbeiten', 'edit'], [task.paused ? 'Fortsetzen' : 'Pausieren', 'pause'], [task.autoApprove ? 'Automodus ausschalten' : 'Automodus einschalten', task.autoApprove ? 'autoApproveOff' : 'autoApproveOn'], ['Löschen', 'delete'], ['Verpasste Termine nachholen (ein Lauf)', 'catchUp']]) {
+    for (const [label, action] of [['Bearbeiten', 'edit'], [task.paused ? 'Fortsetzen' : 'Pausieren', 'pause'], [task.autoApprove ? 'Automodus ausschalten' : 'Automodus einschalten', task.autoApprove ? 'autoApproveOff' : 'autoApproveOn'], ['Löschen', 'delete'], ['Verpasste Termine nachholen (ein Lauf)', 'catchUp'], ['Verpasste verwerfen', 'dismissMissed']]) {
       const button = document.createElement('button');
       button.className = 'action-btn';
       button.type = 'button';
       button.textContent = label;
-      button.disabled = action === 'catchUp' && !task.missed;
+      button.disabled = ['catchUp', 'dismissMissed'].includes(action) && !task.missed;
       button.onclick = async () => {
         try {
           if (action === 'edit') {
@@ -154,8 +154,9 @@ function drawScheduledTasks() {
           }
           if (action === 'delete' && !confirm('Aufgabe löschen? Der Verlauf und bereits laufende Sitzungen bleiben erhalten.')) return;
           if (action === 'catchUp' && !confirm(`${task.missed} verpasste Termine jetzt ausdrücklich in EINEM Lauf nachholen? Der reguläre Wiederholungsplan bleibt unverändert.`)) return;
+          if (action === 'dismissMissed' && !confirm(`${task.missed} verpasste Termine verwerfen? Sie werden nicht nachgeholt, der reguläre Wiederholungsplan bleibt unverändert.`)) return;
           if (action === 'autoApproveOn' && !confirm(`Automodus für „${task.name}“ einschalten?\n\nDie Aufgabe läuft dann OHNE Rückfrage: Sie darf Dateien ändern, Befehle ausführen und Webadressen aufrufen.\n\nPrompt:\n${task.prompt}`)) return;
-          await window.scheduled.action(task.id, action, action === 'catchUp' || action === 'autoApproveOn');
+          await window.scheduled.action(task.id, action, ['catchUp', 'dismissMissed', 'autoApproveOn'].includes(action));
           await renderScheduledTasks();
         } catch (error) { scheduledError(error); }
       };
