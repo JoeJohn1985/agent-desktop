@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.30.22] - 2026-12-01 (unveröffentlicht)
+
+### Changed
+- MCP-Anmeldung startet automatisch: Ist die Anmeldung eines Servers, der schon einmal verbunden war, beim App-Start
+  verfallen oder abgelehnt, öffnet sich der Browser zur Neuanmeldung. Das geschieht nacheinander und höchstens
+  einmal je Server und App-Lauf. Server ohne frühere Anmeldung öffnen weiterhin nie von selbst einen Browser.
+- Ein Klick auf „Verbinden“ meldet nach einem zurückgesetzten, abgelehnten Token sofort neu an (ein Versuch).
+
 ## [1.30.21] - 2026-12-01 (unveröffentlicht)
 
 ### Fixed

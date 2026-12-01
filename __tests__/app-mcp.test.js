@@ -165,6 +165,34 @@ test('startup connects enabled servers in parallel and never opens an authorizat
   expect(factory).toHaveBeenCalledTimes(2);
 });
 
+test('verfallene Anmeldung eines früher verbundenen Servers startet beim Start automatisch die Anmeldung, höchstens einmal', async () => {
+  let attempts = 0;
+  const factory = setup((config, auth) => {
+    const remote = fakeRemote();
+    if (config.name === 'test' && attempts++ === 0) {
+      remote.client.connect.mockRejectedValue(new UnauthorizedError());
+    } else if (config.name === 'test' && auth) {
+      remote.client.connect.mockImplementation(async () => { await auth.redirectToAuthorization(new URL('https://example.org/authorize')); });
+    }
+    return remote;
+  });
+  const known = await add();
+  const fresh = await add({ name: 'fresh' });
+  manager.credentialStore.set(known, { tokens: { access_token: 'synthetic-old', token_type: 'Bearer' } });
+  const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+  try {
+    const first = await manager.connectEnabled();
+    expect(manager.openExternal).toHaveBeenCalledTimes(1);
+    expect(first.find(r => r.id === known)).toMatchObject({ success: true });
+    expect(first.find(r => r.id === fresh)).toMatchObject({ success: true });
+    const calls = factory.mock.calls.length;
+    manager.states.get(known).client.onclose();
+    await manager.connectEnabled();
+    expect(factory.mock.calls.length).toBeGreaterThan(calls);
+    expect(manager.openExternal).toHaveBeenCalledTimes(1);
+  } finally { log.mockRestore(); }
+});
+
 test('startup reports authentication requirements while continuing with other servers', async () => {
   setup(config => {
     const remote = fakeRemote();
@@ -228,6 +256,25 @@ test('401 nach erfolgreicher Anmeldung setzt die gespeicherten Anmeldedaten zur�
   expect(manager.credentialStore.get(id).tokens).toBeUndefined();
   expect(manager.credentialStore.get(id).clientInformation).toBeUndefined();
   expect(manager.list()[0]).toMatchObject({ status: 'auth-required' });
+});
+
+test('Verbinden-Klick: abgelehnte Anmeldedaten werden zurückgesetzt und die Anmeldung läuft sofort neu', async () => {
+  let attempts = 0;
+  setup((_config, auth) => {
+    const remote = fakeRemote();
+    if (attempts++ === 0) {
+      remote.client.connect.mockRejectedValue(Object.assign(new Error('Streamable HTTP error: Server returned 401 after successful authentication'), { code: 401 }));
+    } else {
+      remote.client.connect.mockImplementation(async () => { await auth.redirectToAuthorization(new URL('https://example.org/authorize')); });
+    }
+    return remote;
+  });
+  const id = await add();
+  manager.credentialStore.set(id, { tokens: { access_token: 'synthetic-old', token_type: 'Bearer' } });
+  await manager.connect(id, true);
+  expect(attempts).toBe(2);
+  expect(manager.openExternal).toHaveBeenCalledTimes(1);
+  expect(manager.credentialStore.get(id).tokens).toBeUndefined();
 });
 
 test('Browser-Start schlägt sichtbar fehl, statt still auf den Code zu warten', async () => {

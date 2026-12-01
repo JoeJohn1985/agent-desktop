@@ -71,6 +71,7 @@ class AppMcpManager {
     this.states = new Map();
     this.events = new Map();
     this.connections = new Map();
+    this.autoLoginTried = new Set();
     this.revision = 0;
     this.gateway = null;
     this.gatewayPending = null;
@@ -177,12 +178,21 @@ class AppMcpManager {
     const existing = this.connections.get(id);
     if (existing) return existing.promise;
     const controller = new AbortController();
-    const promise = this.open(config, interactive, controller.signal).finally(() => this.connections.delete(id));
+    const promise = this.open(config, interactive, controller.signal)
+      .catch(async (e) => {
+        // Nach dem Zurücksetzen abgelehnter Anmeldedaten genau einmal neu anmelden, wenn der Nutzer verbunden hat.
+        if (!interactive || !e?.credentialsReset || controller.signal.aborted) throw e;
+        return this.open(config, true, controller.signal);
+      })
+      .finally(() => this.connections.delete(id));
     this.connections.set(id, { promise, controller });
     return promise;
   }
   async connectEnabled() {
-    return Promise.all(this.configs().filter(server => server.enabled).map(async server => {
+    const enabled = this.configs().filter(server => server.enabled);
+    // Nur Server, die schon einmal angemeldet waren: Eine verfallene Anmeldung soll nicht unbemerkt bleiben.
+    const hadCredentials = new Set(enabled.filter(server => this.credentialStore.get(server.id)?.tokens).map(server => server.id));
+    const results = await Promise.all(enabled.map(async server => {
       try {
         await this.connect(server.id);
         return { id: server.id, success: true };
@@ -191,6 +201,22 @@ class AppMcpManager {
         return { id: server.id, success: false, error: e.message };
       }
     }));
+    // Nacheinander und höchstens einmal je Server und App-Lauf, damit keine Browserfenster-Flut entsteht.
+    for (const result of results) {
+      const server = enabled.find(s => s.id === result.id);
+      const needsLogin = !result.success && hadCredentials.has(result.id)
+        && this.states.get(result.id)?.status === 'auth-required' && !this.autoLoginTried.has(result.id);
+      if (!needsLogin || this.closing) continue;
+      this.autoLoginTried.add(result.id);
+      try {
+        await this.connect(result.id, true);
+        Object.assign(result, { success: true, error: undefined });
+      } catch (e) {
+        console.error(`[mcp:auto-login:${server.name}]`, e.message);
+        result.error = e.message;
+      }
+    }
+    return results;
   }
   async open(config, interactive, signal) {
     let provider;
@@ -239,7 +265,7 @@ class AppMcpManager {
         provider.invalidateCredentials('all');
         const message = 'Der Server hat die gespeicherte Anmeldung abgelehnt; sie wurde zurückgesetzt. Bitte erneut auf Verbinden klicken.';
         this.status(config.id, 'auth-required', message);
-        throw new Error(message, { cause: e });
+        throw Object.assign(new Error(message, { cause: e }), { credentialsReset: true });
       }
       const message = signal.aborted ? 'MCP-Verbindung abgebrochen.' : e instanceof UnauthorizedError
         ? 'Anmeldung erforderlich. Bitte auf Verbinden klicken.' : this.errorMessage(e, provider);
