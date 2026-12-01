@@ -193,6 +193,30 @@ test('verfallene Anmeldung eines früher verbundenen Servers startet beim Start 
   } finally { log.mockRestore(); }
 });
 
+test('Token wird mitten im Betrieb abgelehnt: Anmeldung startet automatisch, nur einmal je Zeitfenster', async () => {
+  const log = jest.spyOn(console, 'error').mockImplementation(() => {});
+  let connects = 0;
+  const factory = setup((_config, auth) => {
+    const remote = fakeRemote();
+    if (connects++ === 0) {
+      remote.client.request.mockRejectedValue(new UnauthorizedError());
+    } else if (auth) {
+      remote.client.connect.mockImplementation(async () => { await auth.redirectToAuthorization(new URL('https://example.org/authorize')); });
+    }
+    return remote;
+  });
+  try {
+    const id = await add();
+    manager.credentialStore.set(id, { tokens: { access_token: 'synthetic-old', token_type: 'Bearer' } });
+    const call = { method: 'tools/list' };
+    await expect(manager.request(id, call)).rejects.toThrow();
+    while (!manager.openExternal.mock.calls.length) await new Promise(resolve => setTimeout(resolve, 5));
+    expect(manager.openExternal).toHaveBeenCalledTimes(1);
+    expect(factory).toHaveBeenCalledTimes(2);
+    expect(await manager.autoLogin(id)).toBeNull();
+  } finally { log.mockRestore(); }
+});
+
 test('startup reports authentication requirements while continuing with other servers', async () => {
   setup(config => {
     const remote = fakeRemote();

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.30.23] - 2026-12-01 (unveröffentlicht)
+
+### Changed
+- MCP-Neuanmeldung gilt jetzt auch mitten im Betrieb: Lehnt ein Server das Token bei einer Anfrage ab (oder ist die
+  Verbindung nicht mehr anmeldbar), öffnet sich der Browser zur Neuanmeldung. Pro Server höchstens einmal in
+  10 Minuten (statt einmal je App-Lauf); nur für Server, die schon einmal angemeldet waren.
+
 ## [1.30.22] - 2026-12-01 (unveröffentlicht)
 
 ### Changed

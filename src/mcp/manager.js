@@ -71,7 +71,7 @@ class AppMcpManager {
     this.states = new Map();
     this.events = new Map();
     this.connections = new Map();
-    this.autoLoginTried = new Set();
+    this.autoLoginAt = new Map();
     this.revision = 0;
     this.gateway = null;
     this.gatewayPending = null;
@@ -201,22 +201,31 @@ class AppMcpManager {
         return { id: server.id, success: false, error: e.message };
       }
     }));
-    // Nacheinander und höchstens einmal je Server und App-Lauf, damit keine Browserfenster-Flut entsteht.
+    // Nacheinander, damit keine Browserfenster-Flut entsteht; autoLogin begrenzt die Häufigkeit je Server.
     for (const result of results) {
-      const server = enabled.find(s => s.id === result.id);
-      const needsLogin = !result.success && hadCredentials.has(result.id)
-        && this.states.get(result.id)?.status === 'auth-required' && !this.autoLoginTried.has(result.id);
-      if (!needsLogin || this.closing) continue;
-      this.autoLoginTried.add(result.id);
-      try {
-        await this.connect(result.id, true);
-        Object.assign(result, { success: true, error: undefined });
-      } catch (e) {
-        console.error(`[mcp:auto-login:${server.name}]`, e.message);
-        result.error = e.message;
-      }
+      if (result.success || !hadCredentials.has(result.id) || this.states.get(result.id)?.status !== 'auth-required') continue;
+      const outcome = await this.autoLogin(result.id);
+      if (outcome === null) continue;
+      Object.assign(result, outcome === true ? { success: true, error: undefined } : { error: outcome });
     }
     return results;
+  }
+  /**
+   * Startet die Browser-Anmeldung für einen Server, dessen frühere Anmeldung nicht mehr gilt.
+   * Höchstens einmal je 10 Minuten und Server, damit ein dauerhaft ablehnender Server keine Fensterflut erzeugt.
+   * @returns {Promise<true|string|null>} true bei Erfolg, Fehlertext bei Misserfolg, null wenn nicht gestartet.
+   */
+  async autoLogin(id) {
+    const last = this.autoLoginAt.get(id) || 0;
+    if (this.closing || Date.now() - last < 600000) return null;
+    this.autoLoginAt.set(id, Date.now());
+    try {
+      await this.connect(id, true);
+      return true;
+    } catch (e) {
+      console.error(`[mcp:auto-login:${this.config(id).name}]`, e.message);
+      return e.message;
+    }
   }
   async open(config, interactive, signal) {
     let provider;
@@ -291,14 +300,23 @@ class AppMcpManager {
     const entry = REQUESTS[request?.method];
     if (!entry) throw new Error('Nicht unterstützte MCP-Methode.');
     const parsed = entry[0].parse(request);
-    const client = await this.connect(id);
+    const hadCredentials = Boolean(this.credentialStore.get(id)?.tokens);
+    let client;
+    try {
+      client = await this.connect(id);
+    } catch (e) {
+      if (hadCredentials && this.states.get(id)?.status === 'auth-required') void this.autoLogin(id);
+      throw e;
+    }
     if (!client.getServerCapabilities()?.[entry[2]]) throw new Error('Der MCP-Server unterstützt diese Funktion nicht.');
     try {
       return await client.request(parsed, entry[1], { signal, timeout: 120000 });
     } catch (e) {
       const message = this.errorMessage(e, this.states.get(id)?.provider);
       if (!signal?.aborted && !(e instanceof McpError)) {
-        this.status(id, e instanceof UnauthorizedError || message.includes('Anmeldung erforderlich') ? 'auth-required' : 'error', message);
+        const authRequired = e instanceof UnauthorizedError || message.includes('Anmeldung erforderlich');
+        this.status(id, authRequired ? 'auth-required' : 'error', message);
+        if (authRequired && hadCredentials) void this.autoLogin(id);
       }
       throw e;
     }
