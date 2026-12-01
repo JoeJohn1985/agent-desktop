@@ -163,6 +163,7 @@
                   </div>
                 </div>
                 <label class="settings__label">Copilot-Modell <select class="settings__select" name="model" required></select></label>
+                <label class="settings__label">Reasoning <select class="settings__select" name="effort"></select></label>
               </fieldset>
               <div class="scheduled-form__actions">
                 <button class="action-btn action-btn--primary" type="submit">Speichern</button>
@@ -353,19 +354,33 @@
       <!-- Session Info Bar removed — info moved to sidebar -->
       </div><!-- workspace-content -->
       <aside class="right-sidebar" id="rightSidebar" aria-label="Chat-Info, Agents und Backlog" hidden>
-        <section class="sidebar__section chat-info" aria-labelledby="chatInfoHeading">
-          <h2 class="chat-info__heading" id="chatInfoHeading">Chat-Info</h2>
-          <dl class="chat-info__details" aria-live="polite">
-            <dt>Arbeitsverzeichnis (CWD)</dt>
-            <dd class="chat-info__cwd" id="chatInfoCwd">Noch nicht bekannt</dd>
-            <dt>MCP-Server</dt>
-            <dd id="chatInfoMcp">Noch nicht bekannt</dd>
-          </dl>
+        <section class="sidebar__section" aria-label="Chat-Info">
+          <div class="sidebar__header" data-toggle-section="chatInfo">
+            <span class="sidebar__header-left"><span class="sidebar__chevron" id="chatInfoChevron">▾</span> <span id="chatInfoHeading">Chat-Info</span></span>
+          </div>
+          <div class="sidebar__content" id="chatInfoContent">
+            <dl class="chat-info__details" aria-live="polite">
+              <dt>Arbeitsverzeichnis (CWD)</dt>
+              <dd><button type="button" class="chat-info__cwd chat-info__cwd-link" id="chatInfoCwd" data-tooltip="Ordner öffnen" disabled>Noch nicht bekannt</button></dd>
+            </dl>
+          </div>
         </section>
-        <section class="sidebar__section chat-info" id="agentsSection" aria-labelledby="agentsHeading" style="display:none">
-          <h2 class="chat-info__heading" id="agentsHeading">Agents</h2>
-          <div class="sidebar__list" id="agentList"></div>
-        </section>
+        <div class="sidebar__section" id="agentsSection" style="display:none">
+          <div class="sidebar__header" data-toggle-section="agents">
+            <span class="sidebar__header-left"><span class="sidebar__chevron" id="agentsChevron">▾</span> Agents <span class="agents-count" id="agentsCount"></span></span>
+          </div>
+          <div class="sidebar__content" id="agentsContent">
+            <div class="sidebar__list" id="agentList"></div>
+          </div>
+        </div>
+        <div class="sidebar__section" id="mcpSection" style="display:none">
+          <div class="sidebar__header" data-toggle-section="mcpSidebar">
+            <span class="sidebar__header-left"><span class="sidebar__chevron" id="mcpSidebarChevron">▾</span> MCP-Server <span class="agents-count" id="mcpSidebarCount"></span></span>
+          </div>
+          <div class="sidebar__content" id="mcpSidebarContent">
+            <div class="sidebar__list" id="mcpSidebarList"></div>
+          </div>
+        </div>
         <div class="sidebar__section" id="todosSection" data-icon="✅">
           <div class="sidebar__header" data-toggle-section="todos">
             <span class="sidebar__header-left"><span class="sidebar__chevron" id="todosChevron">▾</span> ✅ Backlog</span>

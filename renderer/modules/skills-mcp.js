@@ -281,7 +281,32 @@ function sessionMcpStatus(tab, name) {
   return state?.known ? state.servers.get(name) : undefined;
 }
 
+/**
+ * Kompakte Serverliste in der rechten Sidebar: Konfiguration und Erreichbarkeit
+ * (App-Verwaltung, Projekt-/CLI-Einträge), nicht der Nachweis für den aktuellen Chat.
+ */
+function renderSidebarMcp() {
+  const list = document.getElementById('mcpSidebarList');
+  if (!list) return;
+  const section = document.getElementById('mcpSection');
+  const servers = mergeMcpByName(mcpServers, globalMcpServers).filter(s => s.status === 'connected');
+  if (section) section.style.display = servers.length ? 'block' : 'none';
+  const count = document.getElementById('mcpSidebarCount');
+  if (count) count.textContent = servers.length ? `(${servers.length})` : '';
+  list.innerHTML = servers.map(s => {
+    const label = MCP_STATUS_LABELS[s.status] || s.status;
+    return `
+      <div class="sidebar-mcp__row" data-tooltip="${escapeAttr(`${s.name}: ${label}`)}">
+        <span class="mcp-dot mcp-dot--ok" aria-hidden="true"></span>
+        <span class="sidebar-mcp__name">${escapeHtml(s.name)}</span>
+        <span class="visually-hidden">${escapeHtml(label)}</span>
+      </div>
+    `;
+  }).join('');
+}
+
 function renderMcpServers() {
+  renderSidebarMcp();
   const container = document.getElementById('mcpList');
   if (!container) return;
   const activeTab = tabs.get(activeTabId);
@@ -443,7 +468,36 @@ async function loadProjectMcpServers(cwd) {
 }
 
 /**
- * Zeigt die für Provider und CWD verfügbaren Agents in der rechten Sidebar (reine Anzeige).
+ * Merkt sich pro Tab, welche delegierten Agents gerade laufen (Tool-Aufruf mit
+ * `agent_type`, bis zum zugehörigen tool.execution_complete) und zeichnet die Liste neu.
+ */
+function trackRunningAgent(tabId, event) {
+  const tab = tabs.get(tabId);
+  if (!tab) return;
+  const callId = event.data?.toolCallId;
+  if (!callId) return;
+  let changed = false;
+  if (event.type === 'tool.execution_start') {
+    const type = event.data.arguments?.agent_type;
+    if (typeof type === 'string' && type) {
+      (tab._runningAgents ??= new Map()).set(callId, type.toLowerCase());
+      changed = true;
+    }
+  } else if (event.type === 'tool.execution_complete') {
+    changed = !!tab._runningAgents?.delete(callId);
+  }
+  if (changed && tabId === activeTabId) renderAgents();
+}
+
+function clearRunningAgents(tabId) {
+  const tab = tabs.get(tabId);
+  if (!tab?._runningAgents?.size) return;
+  tab._runningAgents.clear();
+  if (tabId === activeTabId) renderAgents();
+}
+
+/**
+ * Zeigt die für Provider und CWD verfügbaren Agents in der rechten Sidebar.
  * Ohne Agents oder bei Providern ohne Agent-Unterstützung bleibt die Sektion ausgeblendet.
  */
 function renderAgents() {
@@ -459,14 +513,15 @@ function renderAgents() {
   }
 
   if (section) section.style.display = 'block';
+  const running = new Set(tabs.get(activeTabId)?._runningAgents?.values() || []);
+  const count = document.getElementById('agentsCount');
+  if (count) count.textContent = running.size ? `(${agents.length}, ${running.size} läuft)` : `(${agents.length})`;
   container.innerHTML = agents.map(a => {
     const isProject = a.source === 'project';
+    const isRunning = running.has(String(a.name).toLowerCase());
     return `
-      <div class="agent-card ${isProject ? 'agent-card--project' : ''}" data-tooltip="${escapeAttr(a.description || a.name)}">
-        <span class="agent-card__icon">${escapeHtml(a.icon || '🤖')}</span>
-        <div class="agent-card__info">
-          <div class="agent-card__name">${escapeHtml(a.name)}</div>
-        </div>
+      <div class="agent-card${isRunning ? ' agent-card--running' : ''}" data-tooltip="${escapeAttr(a.description || a.name)}">
+        <span class="agent-card__name">${isRunning ? '<span class="agent-card__pulse" aria-hidden="true"></span>' : ''}${escapeHtml(a.name)}${isRunning ? '<span class="visually-hidden"> (läuft)</span>' : ''}</span>
         <span class="agent-card__source">${isProject ? 'Projekt' : 'Global'}</span>
       </div>
     `;

@@ -79,6 +79,7 @@ function initAgentIPC() {
 
     if (isStaleMcpEvent(tab, event)) return;
     updateChatMcpInfo(tabId, event);
+    trackRunningAgent(tabId, event);
     switch (event.type) {
       // ── Reasoning / Thinking ──────────────────────────────
       case 'assistant.reasoning_delta': {
@@ -601,6 +602,7 @@ function initAgentIPC() {
 
     stopInactivityMonitor(tabId);
     tab.isProcessing = false;
+    clearRunningAgents(tabId);
     // Flush any pending throttled markdown render so the final streamed
     // chunks aren't lost when the response element is cleared below.
     if (tab._mdTimer) { clearTimeout(tab._mdTimer); tab._mdTimer = null; }

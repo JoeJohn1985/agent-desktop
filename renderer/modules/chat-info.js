@@ -2,35 +2,16 @@
 
 function renderChatInfo() {
   const cwd = document.getElementById('chatInfoCwd');
-  const mcp = document.getElementById('chatInfoMcp');
-  if (!cwd || !mcp) return;
+  if (!cwd) return;
   const tab = tabs.get(activeTabId);
-  if (!tab) {
-    cwd.textContent = mcp.textContent = 'Kein Chat ausgewählt';
-    return;
-  }
-  cwd.textContent = tab.cwd || 'Noch nicht bekannt';
-  const state = tab._chatMcp;
-  if (!state?.known) {
-    mcp.textContent = 'Noch nicht bekannt';
-    return;
-  }
-  const managedServers = getTabProvider(tab) === 'copilot' ? globalMcpServers.filter(s => s.managed) : [];
-  const aliases = state.aliases ??= new Map();
-  for (const server of managedServers) {
-    aliases.set(server.bridgeName, server.id);
-  }
-  const available = new Set();
-  for (const [name, status] of state.servers) {
-    if (status !== 'connected') continue;
-    const managedId = aliases.get(name);
-    const managed = managedServers.find(s => s.id === managedId);
-    if (managedId && (!managed || managed.enabled === false
-      || ['disabled', 'disconnected', 'error', 'auth-required', 'connecting', 'authenticating'].includes(managed.status))) continue;
-    available.add(managed ? `app:${managed.id}` : `native:${name}`);
-  }
-  mcp.textContent = `${available.size} verfügbar`;
+  cwd.textContent = tab ? (tab.cwd || 'Noch nicht bekannt') : 'Kein Chat ausgewählt';
+  cwd.disabled = !tab?.cwd;
 }
+
+document.getElementById('chatInfoCwd')?.addEventListener?.('click', () => {
+  const cwd = tabs.get(activeTabId)?.cwd;
+  if (cwd) window.desktop.folders.openPath(cwd, { createIfMissing: false });
+});
 
 const MCP_SESSION_EVENTS = new Set(['session.mcp_servers_reset', 'session.mcp_servers_loaded', 'session.mcp_server_status_changed']);
 

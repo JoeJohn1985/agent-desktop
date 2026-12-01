@@ -12,7 +12,7 @@ function setup(confirm = () => true) {
     if (!nodes.has(id)) nodes.set(id, node());
     return nodes.get(id);
   };
-  const fields = Object.fromEntries(['id', 'name', 'prompt', 'cwd', 'model', 'localTime', 'zone', 'repeat'].map(key => [key, node()]));
+  const fields = Object.fromEntries(['id', 'name', 'prompt', 'cwd', 'model', 'effort', 'localTime', 'zone', 'repeat'].map(key => [key, { ...node(), options: [{}] }]));
   const form = get('scheduledForm');
   form.elements = { namedItem: key => fields[key] };
   form.reset = () => {};
@@ -34,6 +34,8 @@ function setup(confirm = () => true) {
       querySelectorAll: selector => (selector === '[data-scheduled-panel]' ? panels : tabButtons),
     },
     window: { scheduled }, Intl, Date, FormData: class {}, tabs, formatDateTime: require('../src/renderer-logic').formatDateTime,
+    REASONING_EFFORTS: [{ value: null, label: 'Standard' }, { value: 'high', label: 'high' }],
+    escapeAttr: require('../src/renderer-logic').escapeAttr, escapeHtml: require('../src/renderer-logic').escapeHtml,
     createTab: jest.fn((_name, _model, _provider, _bg, id) => tabs.set(id, {})),
     getModelsForProvider: () => [], fillModelSelectKeepingValue: (_provider, select, wanted = select.value) => { if (wanted) select.value = wanted; }, confirm: jest.fn(confirm),
   });

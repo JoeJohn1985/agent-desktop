@@ -30,11 +30,11 @@ for (const theme of ['light', 'dark']) {
           data: { servers: [{ name: 'wiki', status: 'connected' }, { name: 'failed', status: 'error' }] },
         });
       });
-      await expect(page.locator('#chatInfoMcp')).toHaveText('1 verfügbar');
+      await expect(page.locator('#chatInfoMcp')).toHaveCount(0);
       await expect(page.locator('#chatInfoCwd')).toContainText('<img src=x>');
       await expect(page.locator('#chatInfoCwd img')).toHaveCount(0);
       const bounds = await page.evaluate(() => {
-        const info = document.querySelector('.chat-info').getBoundingClientRect();
+        const info = document.getElementById('chatInfoContent').getBoundingClientRect();
         const backlog = document.getElementById('todosSection').getBoundingClientRect();
         const cwd = document.getElementById('chatInfoCwd');
         const sidebar = document.getElementById('rightSidebar');
@@ -43,12 +43,13 @@ for (const theme of ['light', 'dark']) {
           noHorizontalOverflow: cwd.scrollWidth <= cwd.clientWidth && sidebar.scrollWidth <= sidebar.clientWidth,
           wraps: cwd.getBoundingClientRect().height > 30,
           color: getComputedStyle(cwd).color,
+          accent: (() => { const p = document.createElement('i'); p.style.color = 'var(--accent)'; document.body.appendChild(p); const c = getComputedStyle(p).color; p.remove(); return c; })(),
         };
       });
       expect(bounds.beforeBacklog).toBe(true);
       expect(bounds.noHorizontalOverflow).toBe(true);
       expect(bounds.wraps).toBe(true);
-      expect(bounds.color).toBe(theme === 'dark' ? 'rgb(205, 214, 244)' : 'rgb(26, 26, 26)');
+      expect(bounds.color).toBe(bounds.accent);
       const active = await page.evaluate(() => {
         tabs.set('b', { provider: 'claude-code', cwd: '/remote/project' });
         activeTabId = 'b';
@@ -57,7 +58,6 @@ for (const theme of ['light', 'dark']) {
       });
       expect(active).toBe('b');
       await expect(page.locator('#chatInfoCwd')).toHaveText('/remote/project');
-      await expect(page.locator('#chatInfoMcp')).toHaveText('Noch nicht bekannt');
       await page.evaluate(() => { document.getElementById('rightSidebar').hidden = true; });
       await expect(page.locator('#rightSidebar')).toBeHidden();
     });

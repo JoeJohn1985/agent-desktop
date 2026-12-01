@@ -117,6 +117,7 @@ function nextOccurrence(task, after = -Infinity) {
 }
 
 const MAX_TASKS = 50;
+const REASONING_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 class ScheduledTasks {
   constructor({ file, execute, notify = () => {}, now = Date.now }) {
@@ -166,9 +167,11 @@ class ScheduledTasks {
     const changed = !previous || ['localTime', 'zone'].some(k => previous[k] !== input[k]) ||
       JSON.stringify(recurrenceRule(previous)) !== JSON.stringify(recurrence);
     if (changed && epoch <= this.now()) throw new Error('Der neue Termin muss in der Zukunft liegen.');
+    const effort = input.effort == null || input.effort === '' ? null : input.effort;
+    if (effort !== null && !REASONING_EFFORTS.includes(effort)) throw new Error('Ungültige Reasoning-Stufe.');
     const task = {
       id: previous?.id || randomUUID(), name: input.name.trim(), prompt: input.prompt,
-      cwd: input.cwd, model: input.model, localTime: input.localTime, zone: input.zone,
+      cwd: input.cwd, model: input.model, effort, localTime: input.localTime, zone: input.zone,
       weeks: recurrence.type === 'weekly' ? recurrence.interval : 0, paused: previous?.paused || false,
       autoApprove: actor === 'user' && previous?.autoApprove === true, changedBy: actor,
       index: changed ? 0 : previous.index, missed: changed ? 0 : previous.missed,
@@ -193,7 +196,7 @@ class ScheduledTasks {
     const previous = this.state.tasks.find(t => t.id === input?.id);
     if (!previous) throw new Error('Aufgabe nicht gefunden.');
     return this.write(this.agentInput({
-      name: previous.name, prompt: previous.prompt, cwd: previous.cwd, model: previous.model,
+      name: previous.name, prompt: previous.prompt, cwd: previous.cwd, model: previous.model, effort: previous.effort,
       localTime: previous.localTime, zone: previous.zone, recurrence: recurrenceRule(previous), ...input,
     }), 'copilot');
   }
@@ -269,7 +272,7 @@ class ScheduledTasks {
   launch(task, catchUp) {
     this.busy = true;
     const run = { id: randomUUID(), taskId: task.id, name: task.name, cwd: task.cwd,
-      model: task.model, prompt: task.prompt, scheduledAt: task.nextAt,
+      model: task.model, effort: task.effort || null, prompt: task.prompt, scheduledAt: task.nextAt,
       startedAt: this.now(), status: 'running', catchUp, events: [], autoApprove: task.autoApprove === true };
     if (catchUp) task.missed = 0; else this.advance(task);
     this.state.runs.push(run);

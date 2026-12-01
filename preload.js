@@ -345,8 +345,8 @@ contextBridge.exposeInMainWorld('desktop', {
      * @returns {Promise<string|null>} Selected file path or null
      */
     browseFile: (filters) => ipcRenderer.invoke('folders:browse-file', filters),
-    /** @ipc folders:openPath — Opens an arbitrary absolute path in the OS file explorer (creates it first if missing). @param {string} targetPath */
-    openPath: (targetPath) => ipcRenderer.invoke('folders:openPath', targetPath),
+    /** @ipc folders:openPath — Opens an arbitrary absolute path in the OS file explorer (creates it first if missing, unless options.createIfMissing is false). @param {string} targetPath @param {{createIfMissing?: boolean}} [options] */
+    openPath: (targetPath, options) => ipcRenderer.invoke('folders:openPath', targetPath, options),
     /** @ipc folders:providerPaths @param {string} provider @returns {Promise<{skillsDir?: string, agentsDir?: string, instructionsDir?: string}>} */
     providerPaths: (provider) => ipcRenderer.invoke('folders:providerPaths', provider),
   },

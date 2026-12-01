@@ -19,6 +19,7 @@ const TASK_PROPERTIES = {
   prompt: { type: 'string', maxLength: 20000 },
   cwd: { type: 'string', description: 'Absoluter, vorhandener Projektordner.' },
   model: { type: 'string', description: 'Copilot-Modell-ID.' },
+  effort: { enum: ['low', 'medium', 'high', 'xhigh', 'max'], description: 'Reasoning-Stufe. Ohne Angabe: Standard des Anbieters.' },
   localTime: { type: 'string', description: 'Lokaler Termin, Format YYYY-MM-DDTHH:mm.' },
   zone: { type: 'string', description: 'IANA-Zeitzone, z. B. Europe/Berlin.' },
   recurrence: RECURRENCE_SCHEMA,
@@ -63,7 +64,7 @@ const TOOLS = [
   },
 ];
 
-const SUMMARY_FIELDS = ['id', 'name', 'prompt', 'cwd', 'model', 'localTime', 'zone', 'paused',
+const SUMMARY_FIELDS = ['id', 'name', 'prompt', 'cwd', 'model', 'effort', 'localTime', 'zone', 'paused',
   'nextAt', 'missed', 'autoApprove', 'changedBy'];
 
 function summarize(task) {

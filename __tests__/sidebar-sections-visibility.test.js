@@ -15,7 +15,8 @@ function element(id) {
 }
 
 function harness() {
-  const els = { agentList: element('agentList'), mcpList: element('mcpList'), connectionsContext: element('connectionsContext') };
+  const els = { agentList: element('agentList'), mcpList: element('mcpList'), connectionsContext: element('connectionsContext'),
+    mcpSidebarList: element('mcpSidebarList'), mcpSection: element('mcpSection'), mcpSidebarCount: element('mcpSidebarCount') };
   els.agentList.section = element('agentsSection');
   const context = vm.createContext({
     document: { getElementById: id => els[id] || null },
@@ -48,10 +49,36 @@ describe('Sidebar-Sektionen (echte Renderfunktionen)', () => {
   test('Agents werden als reine Anzeige mit Herkunft gekennzeichnet', () => {
     const { els, run } = harness();
     run("agents = [{ id: 'a1', name: 'P', description: '', source: 'project' }, { id: 'a2', name: 'G', description: '', source: 'global' }]; renderAgents();");
-    expect(els.agentList.innerHTML).toContain('agent-card--project');
     expect(els.agentList.innerHTML).toContain('Projekt');
     expect(els.agentList.innerHTML).toContain('Global');
     expect(els.agentList.innerHTML).not.toContain('toggle');
+  });
+
+  test('laufende delegierte Agents werden hervorgehoben und nach Ende wieder normal', () => {
+    const { els, run } = harness();
+    run("tabs.set('t1', {}); activeTabId = 't1';");
+    run("agents = [{ id: 'a1', name: 'Planner', description: '', source: 'project' }, { id: 'a2', name: 'tester', description: '', source: 'global' }]; renderAgents();");
+    expect(els.agentList.innerHTML).not.toContain('agent-card--running');
+
+    run("trackRunningAgent('t1', { type: 'tool.execution_start', data: { toolCallId: 'c1', arguments: { agent_type: 'planner' } } });");
+    expect(els.agentList.innerHTML.match(/agent-card--running/g)).toHaveLength(1);
+    expect(els.agentList.innerHTML).toMatch(/agent-card--running[\s\S]*Planner/);
+
+    run("trackRunningAgent('t1', { type: 'tool.execution_start', data: { toolCallId: 'c2', arguments: { pattern: 'x' } } });");
+    expect(els.agentList.innerHTML.match(/agent-card--running/g)).toHaveLength(1);
+
+    run("trackRunningAgent('t1', { type: 'tool.execution_complete', data: { toolCallId: 'c1' } });");
+    expect(els.agentList.innerHTML).not.toContain('agent-card--running');
+  });
+
+  test('clearRunningAgents beendet alle Markierungen (Abbruch/Fertig)', () => {
+    const { els, run } = harness();
+    run("tabs.set('t1', {}); activeTabId = 't1';");
+    run("agents = [{ id: 'a1', name: 'planner', description: '', source: 'project' }]; renderAgents();");
+    run("trackRunningAgent('t1', { type: 'tool.execution_start', data: { toolCallId: 'c1', arguments: { agent_type: 'planner' } } });");
+    expect(els.agentList.innerHTML).toContain('agent-card--running');
+    run("clearRunningAgents('t1');");
+    expect(els.agentList.innerHTML).not.toContain('agent-card--running');
   });
 
   test('Agents-Sektion bleibt bei Providern ohne Agent-Unterstützung ausgeblendet', () => {
@@ -60,6 +87,22 @@ describe('Sidebar-Sektionen (echte Renderfunktionen)', () => {
     run("agents = [{ id: 'a1', name: 'A', description: '', source: 'project' }]; renderAgents();");
     expect(els.agentList.section.style.display).toBe('none');
     expect(els.agentList.innerHTML).toBe('');
+  });
+
+  test('MCP-Bereich der rechten Sidebar zeigt nur verbundene Server, sonst ist er ausgeblendet', () => {
+    const { els, run } = harness();
+    run('mcpServers = []; globalMcpServers = []; renderMcpServers();');
+    expect(els.mcpSection.style.display).toBe('none');
+
+    run("mcpServers = [{ name: 'A', status: 'connected' }, { name: 'B', status: 'failed' }, { name: 'C', status: 'configured' }]; renderMcpServers();");
+    expect(els.mcpSection.style.display).toBe('block');
+    expect(els.mcpSidebarCount.textContent).toBe('(1)');
+    expect(els.mcpSidebarList.innerHTML).toContain('A');
+    expect(els.mcpSidebarList.innerHTML).not.toContain('>B<');
+    expect(els.mcpSidebarList.innerHTML).not.toContain('>C<');
+
+    run("mcpServers = [{ name: 'B', status: 'failed' }]; renderMcpServers();");
+    expect(els.mcpSection.style.display).toBe('none');
   });
 
   test('MCP-Liste zeigt Leerzustand ohne Server und bei Servern Name und Status', () => {

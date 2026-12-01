@@ -22,6 +22,16 @@ beforeEach(() => {
   scheduler = new ScheduledTasks({ file: 'tasks.json', execute, now: () => clock });
 });
 
+test('Reasoning-Stufe wird gespeichert, geprüft, beim Agent-Update behalten und an den Lauf übergeben', () => {
+  expect(scheduler.upsert(input()).effort).toBeNull();
+  expect(() => scheduler.upsert({ ...input(), effort: 'turbo' })).toThrow('Reasoning');
+  const task = scheduler.upsert({ ...input(), effort: 'high' });
+  expect(task.effort).toBe('high');
+  expect(scheduler.updateFromAgent({ id: task.id, name: 'Neu' }).effort).toBe('high');
+  scheduler.launch(task, false);
+  expect(scheduler.state.runs[0].effort).toBe('high');
+});
+
 test('maintains local time across DST and the original three-week grid', () => {
   const task = input();
   expect(new Date(occurrence(task, 0)).toISOString()).toBe('2026-10-13T08:00:00.000Z');

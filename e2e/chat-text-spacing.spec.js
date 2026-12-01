@@ -53,7 +53,7 @@ for (const theme of ['light', 'dark']) {
         window.scrollToBottom = () => {};
         window.RESIZE_FIT_DELAY_MS = 1;
       }, { theme, rendered });
-      await page.evaluate(() => { window.globalMcpServers = []; window.mcpServers = []; window.getTabProvider = () => 'copilot'; });
+      await page.evaluate(() => { window.globalMcpServers = []; window.mcpServers = []; window.getTabProvider = () => 'copilot'; window.trackRunningAgent = () => {}; window.clearRunningAgents = () => {}; });
       await page.addScriptTag({ content: read('renderer/modules/chat-info.js') });
       await page.addScriptTag({ content: read('renderer/modules/agent-ipc.js') });
       await page.addScriptTag({ content: read('renderer/modules/sessions-sidebar.js') });

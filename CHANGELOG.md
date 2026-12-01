@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.31.0] - 2026-12-01 (unveröffentlicht)
+
+### Added
+- Rechte Sidebar: „läuft“-Markierung für Agents, die als Subagent delegiert werden (Tool-Aufruf mit `agent_type`,
+  bisher nur für Copilot belegt); Zähler im Kopf.
+- Rechte Sidebar: Bereich „MCP-Server“ mit den verbundenen Servern (dezente Zeilen).
+- Chat-Info ist einklappbar; das Arbeitsverzeichnis ist ein Link, der den Ordner öffnet
+  (`folders:openPath` mit Option `createIfMissing`).
+- Geplante Aufgaben: Auswahl „Reasoning“ (Formular, Anzeige, Lauf, MCP-Werkzeuge).
+
+### Changed
+- Agents-Bereich kompakter: kein Icon, dünne Trenner, einklappbar, gleiche Einrückung wie die übrigen Bereiche.
+- Tool-Aufrufe im Chat dezenter (kleiner, einzeilig, gedämpft).
+
+### Removed
+- Zeile „MCP-Server“ in der Chat-Info samt Zähllogik.
+
 ## [1.30.24] - 2026-12-01 (unveröffentlicht)
 
 ### Added

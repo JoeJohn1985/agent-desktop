@@ -12,7 +12,7 @@ function setup() {
     if (!nodes.has(id)) nodes.set(id, node());
     return nodes.get(id);
   };
-  const fields = Object.fromEntries(['id', 'name', 'prompt', 'cwd', 'model', 'localTime', 'zone', 'repeat'].map(key => [key, node()]));
+  const fields = Object.fromEntries(['id', 'name', 'prompt', 'cwd', 'model', 'effort', 'localTime', 'zone', 'repeat'].map(key => [key, { ...node(), options: [{}] }]));
   const form = get('scheduledForm');
   form.elements = { namedItem: key => fields[key] };
   form.reset = () => { Object.values(fields).forEach(field => { field.value = ''; }); fields.repeat.value = 'once'; };

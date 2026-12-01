@@ -99,10 +99,21 @@ function refreshScheduledModelSelect(wanted) {
   fillModelSelectKeepingValue('copilot', scheduledFields.namedItem('model'), wanted);
 }
 
+function refreshScheduledEffortSelect(wanted) {
+  const select = scheduledFields.namedItem('effort');
+  if (!select.options.length) {
+    select.innerHTML = REASONING_EFFORTS
+      .map(o => `<option value="${escapeAttr(o.value || '')}">${escapeHtml(o.label)}</option>`)
+      .join('');
+  }
+  select.value = wanted || '';
+}
+
 async function renderScheduledTasks() {
   try {
     scheduledState = await window.scheduled.list();
     refreshScheduledModelSelect();
+    refreshScheduledEffortSelect(scheduledFields.namedItem('effort').value);
     drawScheduledTasks();
   } catch (error) { scheduledError(error); }
 }
@@ -130,7 +141,7 @@ function drawScheduledTasks() {
     card.appendChild(title);
     const detail = document.createElement('p');
     detail.className = 'settings__hint';
-    detail.textContent = `${task.paused ? 'Pausiert · ' : ''}${task.model} · ${task.cwd} · ${describeScheduledRule(task)} · Nächster Termin: ${task.nextAt === null ? 'keiner' : formatDateTime(task.nextAt, task.zone)} · ${task.missed} verpasst · Automodus: ${task.autoApprove ? 'EIN' : 'aus'} · Zuletzt geändert von: ${task.changedBy === 'copilot' ? 'Copilot' : 'dir'}`;
+    detail.textContent = `${task.paused ? 'Pausiert · ' : ''}${task.model}${task.effort ? ` (${task.effort})` : ''} · ${task.cwd} · ${describeScheduledRule(task)} · Nächster Termin: ${task.nextAt === null ? 'keiner' : formatDateTime(task.nextAt, task.zone)} · ${task.missed} verpasst · Automodus: ${task.autoApprove ? 'EIN' : 'aus'} · Zuletzt geändert von: ${task.changedBy === 'copilot' ? 'Copilot' : 'dir'}`;
     card.appendChild(detail);
     const actions = document.createElement('div');
     actions.className = 'scheduled-form__actions';
@@ -145,6 +156,7 @@ function drawScheduledTasks() {
           if (action === 'edit') {
             for (const key of ['id', 'name', 'prompt', 'cwd', 'localTime', 'zone']) scheduledFields.namedItem(key).value = task[key];
             refreshScheduledModelSelect(task.model);
+            refreshScheduledEffortSelect(task.effort);
             const rule = scheduledRule(task);
             scheduledFields.namedItem('repeat').value = rule.type;
             drawScheduledRecurrence(rule);
@@ -182,7 +194,7 @@ function drawScheduledTasks() {
     const result = document.createElement('pre');
     result.className = 'scheduled-view__result';
     const messages = run.events.filter(e => /assistant.message/.test(e.type));
-    result.textContent = `Prompt: ${run.prompt}\nProjekt: ${run.cwd}\nModell: ${run.model}\nSitzung: ${run.sessionId || 'noch nicht erstellt'}\n${run.error || ''}${run.autoCompactionError ? `\nAutomatische Komprimierung: ${run.autoCompactionError}` : ''}\n\n` +
+    result.textContent = `Prompt: ${run.prompt}\nProjekt: ${run.cwd}\nModell: ${run.model}${run.effort ? ` (Reasoning: ${run.effort})` : ''}\nSitzung: ${run.sessionId || 'noch nicht erstellt'}\n${run.error || ''}${run.autoCompactionError ? `\nAutomatische Komprimierung: ${run.autoCompactionError}` : ''}\n\n` +
       messages.map(e => e.data?.deltaContent || e.data?.content || e.data?.text || '').join('');
     details.appendChild(result);
     // Tab-IDs starten nach jedem App-Neustart neu; nur laufende Läufe dürfen darüber gefunden werden.

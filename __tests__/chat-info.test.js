@@ -7,7 +7,7 @@ const root = path.join(__dirname, '..');
 const source = name => fs.readFileSync(path.join(root, 'renderer', 'modules', name + '.js'), 'utf8');
 
 function harness() {
-  const elements = Object.fromEntries(['chatInfoCwd', 'chatInfoMcp'].map(id => [id, { textContent: '' }]));
+  const elements = Object.fromEntries(['chatInfoCwd'].map(id => [id, { textContent: '' }]));
   const tab = cwd => ({ cwd, provider: 'copilot', context: {}, statusEl: { style: {} } });
   let onEvent;
   const context = vm.createContext({
@@ -19,6 +19,7 @@ function harness() {
     desktop: { chat: { onEvent: fn => { onEvent = fn; }, onDone: () => {} } },
     getTabProvider: tab => tab.provider,
     loadTodos: jest.fn(), loadProjectMcpServers: jest.fn(), renderMcpServers: jest.fn(),
+    trackRunningAgent: jest.fn(), clearRunningAgents: jest.fn(),
     mergeMcpByName: (...lists) => lists.flat(),
     saveSessionModelConfiguration: jest.fn(), saveSessionCwd: jest.fn(),
     saveSessionProvider: jest.fn(), saveOpenTabs: jest.fn(),
@@ -45,39 +46,25 @@ describe('chat sidebar information with real IPC handlers', () => {
     h.context.tabs.get('a').cwd = longPath;
     h.render();
     expect(h.elements.chatInfoCwd.textContent).toBe(longPath);
-    expect(h.elements.chatInfoMcp.textContent).toBe('Noch nicht bekannt');
     h.context.tabs.get('a').cwd = null;
     h.render();
     expect(h.elements.chatInfoCwd.textContent).toBe('Noch nicht bekannt');
     h.context.activeTabId = null;
     h.render();
     expect(h.elements.chatInfoCwd.textContent).toBe('Kein Chat ausgewählt');
-    expect(h.elements.chatInfoMcp.textContent).toBe('Kein Chat ausgewählt');
   });
 
-  it('counts unique connected servers only, preserving confirmed zero', () => {
+  it('keeps confirmed session MCP status per tab, including a confirmed empty list', () => {
     const h = harness();
-    h.loaded('a', [
-      { name: 'one', status: 'connected' }, { name: 'one', status: 'connected' },
-      { name: 'two', status: 'connected' }, { name: 'three', status: 'connected' },
-      { name: 'failed', status: 'error' }, { name: 'configured', status: 'configured' },
-      { name: 'disabled', status: 'disabled' },
-    ]);
-    expect(h.elements.chatInfoMcp.textContent).toBe('3 verfügbar');
-    h.loaded('a', []);
-    expect(h.elements.chatInfoMcp.textContent).toBe('0 verfügbar');
-  });
-
-  it('does not count configured lists or a single status as a complete inventory', () => {
-    const h = harness();
-    h.context.globalMcpServers = [{ name: 'global', status: 'connected' }];
-    h.context.tabs.get('a').context.mcpServers = [{ name: 'project', status: 'connected' }];
+    const state = id => h.context.tabs.get(id)._chatMcp;
     h.status('a', 'partial', 'connected');
-    expect(h.elements.chatInfoMcp.textContent).toBe('Noch nicht bekannt');
-    h.loaded('a', [{ name: 'real', status: 'connected' }]);
-    h.context.tabs.get('a').context.mcpServers = [];
-    h.render();
-    expect(h.elements.chatInfoMcp.textContent).toBe('1 verfügbar');
+    expect(state('a').known).toBe(false);
+    h.loaded('a', [{ name: 'one', status: 'connected' }, { name: 'failed', status: 'error' }]);
+    expect(state('a').known).toBe(true);
+    expect([...state('a').servers]).toEqual([['one', 'connected'], ['failed', 'error']]);
+    h.loaded('a', []);
+    expect(state('a').known).toBe(true);
+    expect(state('a').servers.size).toBe(0);
   });
 
   it('updates status per tab and isolates background events and CWD corrections', () => {
@@ -87,16 +74,13 @@ describe('chat sidebar information with real IPC handlers', () => {
     h.status('b', 'shared', 'connected');
     h.result('b', '/remote/corrected');
     expect(h.elements.chatInfoCwd.textContent).toBe('C:\\Work\\A');
-    expect(h.elements.chatInfoMcp.textContent).toBe('1 verfügbar');
     expect(h.context.loadTodos).not.toHaveBeenCalled();
     h.context.activeTabId = 'b';
     h.render();
     expect(h.elements.chatInfoCwd.textContent).toBe('/remote/corrected');
     h.status('b', 'shared', 'error');
-    expect(h.elements.chatInfoMcp.textContent).toBe('0 verfügbar');
-    h.context.activeTabId = 'a';
-    h.render();
-    expect(h.elements.chatInfoMcp.textContent).toBe('1 verfügbar');
+    expect(h.context.tabs.get('b')._chatMcp.servers.get('shared')).toBe('error');
+    expect(h.context.tabs.get('a')._chatMcp.servers.get('shared')).toBe('connected');
   });
 
   it('adopts CWD events for the active chat without losing MCP evidence', () => {
@@ -108,54 +92,14 @@ describe('chat sidebar information with real IPC handlers', () => {
     expect(h.elements.chatInfoCwd.textContent).toBe('D:\\Resolved');
   });
 
-  it('counts each app bridge once, requiring chat confirmation', () => {
-    const h = harness();
-    h.context.globalMcpServers = [
-      { id: 'app-1', managed: true, enabled: true, name: 'Wiki', bridgeName: 'agent-desktop-Wiki', status: 'connected' },
-      { id: 'app-2', managed: true, enabled: true, name: 'Other', bridgeName: 'agent-desktop-Other', status: 'connected' },
-    ];
-    h.loaded('a', [
-      { name: 'agent-desktop-Wiki', status: 'connected' },
-      { name: 'agent-desktop-Wiki', status: 'connected' },
-      { name: 'native', status: 'connected' },
-    ]);
-    expect(h.elements.chatInfoMcp.textContent).toBe('2 verfügbar');
-    h.status('a', 'agent-desktop-Wiki', 'error');
-    expect(h.elements.chatInfoMcp.textContent).toBe('1 verfügbar');
-    h.status('a', 'agent-desktop-Wiki', 'connected');
-    expect(h.elements.chatInfoMcp.textContent).toBe('2 verfügbar');
-    h.context.globalMcpServers[0].enabled = false;
-    h.render();
-    expect(h.elements.chatInfoMcp.textContent).toBe('1 verfügbar');
-    h.context.globalMcpServers[0].enabled = true;
-    h.context.globalMcpServers[0].status = 'error';
-    h.render();
-    expect(h.elements.chatInfoMcp.textContent).toBe('1 verfügbar');
-    h.context.globalMcpServers = [];
-    h.render();
-    expect(h.elements.chatInfoMcp.textContent).toBe('1 verfügbar');
-    h.loaded('a', [{ name: 'agent-desktop-Wiki', status: 'connected' }]);
-    expect(h.elements.chatInfoMcp.textContent).toBe('0 verfügbar');
-  });
-
-  it('does not apply Copilot bridge configuration to other providers', () => {
-    const h = harness();
-    h.context.tabs.get('a').provider = 'claude-code';
-    h.context.globalMcpServers = [
-      { id: 'app-1', name: 'Wiki', bridgeName: 'agent-desktop-Wiki', managed: true, enabled: false },
-    ];
-    h.loaded('a', [{ name: 'Wiki', status: 'connected' }]);
-    expect(h.elements.chatInfoMcp.textContent).toBe('1 verfügbar');
-  });
-
   it('verwirft verspätete Nachweise einer älteren Laufzeitgeneration', () => {
     const h = harness();
     const runtime = generation => ({ provider: 'copilot', sessionId: 's', generation, source: 'acp-session-update' });
     h.raw('a', { type: 'session.mcp_servers_reset', runtime: runtime(2) });
     h.raw('a', { type: 'session.mcp_servers_loaded', data: { servers: [{ name: 'wiki', status: 'connected' }] }, runtime: runtime(1) });
-    expect(h.elements.chatInfoMcp.textContent).toBe('Noch nicht bekannt');
+    expect(h.context.tabs.get('a')._chatMcp).toBeFalsy();
     h.raw('a', { type: 'session.mcp_servers_loaded', data: { servers: [{ name: 'wiki', status: 'connected' }] }, runtime: runtime(2) });
-    expect(h.elements.chatInfoMcp.textContent).toBe('1 verfügbar');
+    expect(h.context.tabs.get('a')._chatMcp.servers.get('wiki')).toBe('connected');
     expect(h.context.tabs.get('a')._chatMcp.runtime.source).toBe('acp-session-update');
   });
 
@@ -177,7 +121,7 @@ describe('chat sidebar information with real IPC handlers', () => {
     expect(h.context.tabs.get('a').context.mcpServers).toEqual([]);
   });
 
-  it('does not confuse an independent native server with an app server of the same display name', () => {
+  it('keeps an independent native server separate from an app bridge of the same display name', () => {
     const h = harness();
     h.context.globalMcpServers = [
       { id: 'app-1', managed: true, enabled: true, name: 'Wiki', bridgeName: 'agent-desktop-Wiki', status: 'connected' },
@@ -186,26 +130,24 @@ describe('chat sidebar information with real IPC handlers', () => {
       { name: 'Wiki', status: 'connected' },
       { name: 'agent-desktop-Wiki', status: 'connected' },
     ]);
-    expect(h.elements.chatInfoMcp.textContent).toBe('2 verfügbar');
     h.status('a', 'agent-desktop-Wiki', 'error');
-    expect(h.elements.chatInfoMcp.textContent).toBe('1 verfügbar');
+    const servers = h.context.tabs.get('a')._chatMcp.servers;
+    expect(servers.get('agent-desktop-Wiki')).toBe('error');
+    expect(servers.get('Wiki')).toBe('connected');
   });
 
-  it('resets availability when the backend or session is replaced', () => {
+  it('resets session evidence when the backend or session is replaced', () => {
     const h = harness();
     h.loaded('a', [{ name: 'server', status: 'connected' }]);
     h.event('a', 'session.mcp_servers_reset');
-    expect(h.elements.chatInfoMcp.textContent).toBe('Noch nicht bekannt');
-    h.loaded('a', []);
-    expect(h.elements.chatInfoMcp.textContent).toBe('0 verfügbar');
+    expect(h.context.tabs.get('a')._chatMcp).toBeFalsy();
   });
 
   it('logs malformed inventories without pretending an empty list was confirmed', () => {
     const h = harness();
     h.context.updateChatMcpInfo('a', { type: 'session.mcp_servers_loaded', data: {} });
-    h.render();
     expect(h.context.console.warn).toHaveBeenCalled();
-    expect(h.elements.chatInfoMcp.textContent).toBe('Noch nicht bekannt');
+    expect(h.context.tabs.get('a')._chatMcp).toBeFalsy();
   });
 
   it('updates on real tab switches, not just direct render calls', () => {
@@ -232,9 +174,8 @@ describe('chat sidebar information with real IPC handlers', () => {
     h.loaded('b', []);
     h.context.switchTab('b');
     expect(h.elements.chatInfoCwd.textContent).toBe('D:\\Work\\B');
-    expect(h.elements.chatInfoMcp.textContent).toBe('0 verfügbar');
     h.context.switchTab('a');
-    expect(h.elements.chatInfoMcp.textContent).toBe('1 verfügbar');
+    expect(h.elements.chatInfoCwd.textContent).toBe('C:\\Work\\A');
   });
 
   it('updates when the folder is changed through the existing session action', async () => {

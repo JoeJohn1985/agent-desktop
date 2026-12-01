@@ -1918,9 +1918,11 @@ ipcMain.handle('folders:browse-file', async (_event, filters) => {
  * links) instead of one hardcoded IPC per fixed path.
  * @param {string} targetPath - Absolute path to open.
  */
-ipcMain.handle('folders:openPath', (_event, targetPath) => {
+ipcMain.handle('folders:openPath', (_event, targetPath, options) => {
   if (!targetPath || typeof targetPath !== 'string') return;
-  try { fs.mkdirSync(targetPath, { recursive: true }); } catch (_) { /* best effort */ }
+  if (options?.createIfMissing !== false) {
+    try { fs.mkdirSync(targetPath, { recursive: true }); } catch (_) { /* best effort */ }
+  }
   shell.openPath(targetPath);
 });
 
@@ -2174,7 +2176,7 @@ app.whenReady().then(() => {
       scheduledTabs.set(tabId, run);
       rawSendToRenderer('scheduled:attach', { ...run, tabId });
       try {
-        await sendAgentPrompt(tabId, run.prompt, { provider: 'copilot', cwd: run.cwd, model: run.model, manualApproval: run.autoApprove !== true });
+        await sendAgentPrompt(tabId, run.prompt, { provider: 'copilot', cwd: run.cwd, model: run.model, effort: run.effort || undefined, manualApproval: run.autoApprove !== true });
       } catch (error) {
         scheduledAttention(run, tabId);
         throw error;
