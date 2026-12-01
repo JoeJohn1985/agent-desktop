@@ -193,9 +193,9 @@ test.describe('App Start', () => {
     }
   });
 
-  test('Agents-Bereich ist entfernt und Agent-Rendering bleibt sicher', async () => {
-    await expect(window.locator('#agentsSection')).toHaveCount(0);
-    await expect(window.locator('#agentList')).toHaveCount(0);
+  test('Agents-Übersicht liegt in der rechten Sidebar und ist ohne Agents ausgeblendet', async () => {
+    await expect(window.locator('#rightSidebar #agentsSection')).toHaveCount(1);
+    await expect(window.locator('#agentsSection')).toBeHidden();
     await window.evaluate(() => {
       /* global renderAgents, updateSidebarForProvider */
       renderAgents();

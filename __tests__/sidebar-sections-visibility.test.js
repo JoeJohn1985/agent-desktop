@@ -24,7 +24,7 @@ function harness() {
     emptyStateHtml: (icon, text) => `<empty>${text}</empty>`,
     mcpMenuButtonHtml: () => '',
     MCP_STATUS_LABELS: { connected: 'verbunden', configured: 'konfiguriert', failed: 'getrennt' },
-    tabs: new Map(), activeTabId: null, getTabProvider: () => 'copilot',
+    tabs: new Map(), activeTabId: null, getTabProvider: () => 'copilot', providerSupports: () => true,
     saveSetting: jest.fn(),
     desktop: {},
     console,
@@ -40,16 +40,26 @@ describe('Sidebar-Sektionen (echte Renderfunktionen)', () => {
     run('agents = []; renderAgents();');
     expect(els.agentList.section.style.display).toBe('none');
 
-    run("agents = [{ id: 'a1', name: 'Test Agent', description: 'd', icon: '🤖', source: 'user' }]; renderAgents();");
+    run("agents = [{ id: 'a1', name: 'Test Agent', description: 'd', icon: '🤖', source: 'global' }]; renderAgents();");
     expect(els.agentList.section.style.display).toBe('block');
     expect(els.agentList.innerHTML).toContain('Test Agent');
   });
 
-  test('aktive und Projekt-Agents erhalten ihre Klassen', () => {
+  test('Agents werden als reine Anzeige mit Herkunft gekennzeichnet', () => {
     const { els, run } = harness();
-    run("agents = [{ id: 'a1', name: 'A', description: '', source: 'project' }]; activeAgents = new Set(['a1']); renderAgents();");
-    expect(els.agentList.innerHTML).toContain('agent-card--active');
+    run("agents = [{ id: 'a1', name: 'P', description: '', source: 'project' }, { id: 'a2', name: 'G', description: '', source: 'global' }]; renderAgents();");
     expect(els.agentList.innerHTML).toContain('agent-card--project');
+    expect(els.agentList.innerHTML).toContain('Projekt');
+    expect(els.agentList.innerHTML).toContain('Global');
+    expect(els.agentList.innerHTML).not.toContain('toggle');
+  });
+
+  test('Agents-Sektion bleibt bei Providern ohne Agent-Unterstützung ausgeblendet', () => {
+    const { els, run } = harness();
+    run('providerSupports = () => false');
+    run("agents = [{ id: 'a1', name: 'A', description: '', source: 'project' }]; renderAgents();");
+    expect(els.agentList.section.style.display).toBe('none');
+    expect(els.agentList.innerHTML).toBe('');
   });
 
   test('MCP-Liste zeigt Leerzustand ohne Server und bei Servern Name und Status', () => {

@@ -2295,11 +2295,6 @@ function initListActionDelegation() {
     if (el) el.addEventListener('click', handler);
   };
 
-  on('agentList', (e) => {
-    const card = e.target.closest('.agent-card');
-    if (card?.dataset.agentId) toggleAgent(card.dataset.agentId);
-  });
-
   on('sessionList', (e) => {
     const menuBtn = e.target.closest('[data-session-menu]');
     if (menuBtn) {

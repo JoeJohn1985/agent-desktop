@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.30.24] - 2026-12-01 (unveröffentlicht)
+
+### Added
+- Rechte Sidebar: neue Sektion „Agents“ zwischen Chat-Info und Backlog. Sie listet die Agents auf, die für Provider
+  und Arbeitsverzeichnis des aktiven Chats verfügbar sind (global und Projekt, mit Kennzeichnung). Ohne Agents oder bei
+  Providern ohne Agent-Unterstützung bleibt sie ausgeblendet. Reine Anzeige; der frühere Aktiv-Schalter entfällt.
+
 ## [1.30.23] - 2026-12-01 (unveröffentlicht)
 
 ### Changed

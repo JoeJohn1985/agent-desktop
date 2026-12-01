@@ -443,43 +443,32 @@ async function loadProjectMcpServers(cwd) {
 }
 
 /**
- * Render the agents list in the sidebar. Each agent card shows an icon,
- * name, active toggle, and an optional delete button.
+ * Zeigt die für Provider und CWD verfügbaren Agents in der rechten Sidebar (reine Anzeige).
+ * Ohne Agents oder bei Providern ohne Agent-Unterstützung bleibt die Sektion ausgeblendet.
  */
 function renderAgents() {
   const container = document.getElementById('agentList');
   if (!container) return;
   const section = container.closest('.sidebar__section');
+  const provider = getTabProvider(tabs.get(activeTabId));
 
-  if (agents.length === 0) {
+  if (agents.length === 0 || !providerSupports(provider, 'agents')) {
+    container.innerHTML = '';
     if (section) section.style.display = 'none';
     return;
   }
 
   if (section) section.style.display = 'block';
   container.innerHTML = agents.map(a => {
-    const isActive = activeAgents.has(a.id);
     const isProject = a.source === 'project';
     return `
-      <div class="agent-card ${isActive ? 'agent-card--active' : ''} ${isProject ? 'agent-card--project' : ''}"
-           data-agent-id="${escapeAttr(a.id)}" data-tooltip="${escapeAttr(a.description)}">
+      <div class="agent-card ${isProject ? 'agent-card--project' : ''}" data-tooltip="${escapeAttr(a.description || a.name)}">
         <span class="agent-card__icon">${escapeHtml(a.icon || '🤖')}</span>
         <div class="agent-card__info">
           <div class="agent-card__name">${escapeHtml(a.name)}</div>
         </div>
-        <div class="agent-card__toggle"></div>
+        <span class="agent-card__source">${isProject ? 'Projekt' : 'Global'}</span>
       </div>
     `;
   }).join('');
-}
-
-/**
- * Toggle an agent's active state and persist the change.
- * @param {string} agentId
- */
-function toggleAgent(agentId) {
-  if (activeAgents.has(agentId)) activeAgents.delete(agentId);
-  else activeAgents.add(agentId);
-  saveSetting('activeAgents', [...activeAgents]);
-  renderAgents();
 }

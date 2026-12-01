@@ -788,6 +788,7 @@ function renderFeatureMatrix() {
 /** Central management stays available for every provider; refresh its context. */
 function updateSidebarForProvider() {
   renderSkills();
+  renderAgents();
   renderMcpServers();
 }
 
