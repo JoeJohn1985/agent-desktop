@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.30.21] - 2026-12-01 (unveröffentlicht)
+
+### Fixed
+- MCP-Anmeldung: Lässt sich der Browser nicht öffnen, erscheint jetzt eine Fehlermeldung mit der Anmeldeadresse,
+  statt fünf Minuten still zu warten.
+- MCP-Anmeldung: Lehnt der Server das gespeicherte Token trotz „erfolgreicher“ Anmeldung mit 401 ab, werden die
+  gespeicherten Anmeldedaten dieses Servers zurückgesetzt. Der nächste Klick auf „Verbinden“ startet die Anmeldung
+  im Browser neu.
+
 ## [1.30.20] - 2026-11-30 (unveröffentlicht)
 
 ### Added

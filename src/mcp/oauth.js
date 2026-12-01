@@ -106,7 +106,10 @@ class AppOAuthProvider {
     if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname))) {
       throw new Error('Unsichere OAuth-Anmeldeadresse wurde abgelehnt.');
     }
-    await this.openExternal(url.toString());
+    const opened = await this.openExternal(url.toString());
+    if (opened === false) {
+      throw new Error(`Der Browser konnte nicht geöffnet werden. Bitte diese Adresse manuell öffnen: ${url}`);
+    }
   }
   invalidateCredentials(scope) {
     if (scope === 'all' || scope === 'client') delete this.saved.clientInformation;

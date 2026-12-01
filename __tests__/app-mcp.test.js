@@ -217,6 +217,25 @@ test('background connection never launches OAuth; failure is visible', async () 
   expect(manager.list()[0]).toMatchObject({ status: 'auth-required' });
 });
 
+test('401 nach erfolgreicher Anmeldung setzt die gespeicherten Anmeldedaten zurück', async () => {
+  const remote = fakeRemote();
+  const rejected = Object.assign(new Error('Streamable HTTP error: Server returned 401 after successful authentication'), { code: 401 });
+  remote.client.connect.mockRejectedValue(rejected);
+  setup(() => remote);
+  const id = await add();
+  manager.credentialStore.set(id, { tokens: { access_token: 'synthetic-old', token_type: 'Bearer' }, clientInformation: { client_id: 'old' } });
+  await expect(manager.connect(id)).rejects.toThrow('zurückgesetzt');
+  expect(manager.credentialStore.get(id).tokens).toBeUndefined();
+  expect(manager.credentialStore.get(id).clientInformation).toBeUndefined();
+  expect(manager.list()[0]).toMatchObject({ status: 'auth-required' });
+});
+
+test('Browser-Start schlägt sichtbar fehl, statt still auf den Code zu warten', async () => {
+  const provider = new AppOAuthProvider('test-id', memoryStore(), jest.fn().mockResolvedValue(false), true);
+  await expect(provider.redirectToAuthorization(new URL('https://example.org/authorize?x=1')))
+    .rejects.toThrow('https://example.org/authorize?x=1');
+});
+
 test('interactive OAuth validates state and reconnects after code exchange', async () => {
   let provider;
   let count = 0;

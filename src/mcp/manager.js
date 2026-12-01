@@ -233,6 +233,14 @@ class AppMcpManager {
       return remote.client;
     } catch (e) {
       if (remote) await remote.client.close();
+      // Der Server lehnt das Token trotz "erfolgreicher" Anmeldung ab: gespeicherte Daten sind unbrauchbar.
+      const rejectedAfterAuth = e?.code === 401 && /after successful authentication/.test(e.message || '');
+      if (rejectedAfterAuth && provider && !signal.aborted) {
+        provider.invalidateCredentials('all');
+        const message = 'Der Server hat die gespeicherte Anmeldung abgelehnt; sie wurde zurückgesetzt. Bitte erneut auf Verbinden klicken.';
+        this.status(config.id, 'auth-required', message);
+        throw new Error(message, { cause: e });
+      }
       const message = signal.aborted ? 'MCP-Verbindung abgebrochen.' : e instanceof UnauthorizedError
         ? 'Anmeldung erforderlich. Bitte auf Verbinden klicken.' : this.errorMessage(e, provider);
       this.status(config.id, signal.aborted ? 'disconnected' : e instanceof UnauthorizedError ? 'auth-required' : 'error', message);
