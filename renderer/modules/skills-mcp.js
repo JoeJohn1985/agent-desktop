@@ -477,22 +477,44 @@ function trackRunningAgent(tabId, event) {
   const callId = event.data?.toolCallId;
   if (!callId) return;
   let changed = false;
-  if (event.type === 'tool.execution_start') {
+  if (event.type === 'tool.execution_start' || event.type === 'tool.execution_update') {
+    // Die Argumente können erst im Update vollständig sein.
     const type = event.data.arguments?.agent_type;
     if (typeof type === 'string' && type) {
-      (tab._runningAgents ??= new Map()).set(callId, type.toLowerCase());
-      changed = true;
+      const entry = { type: type.toLowerCase(), background: event.data.arguments.mode === 'background' };
+      const prev = tab._runningAgents?.get(callId);
+      if (!prev || prev.type !== entry.type || prev.background !== entry.background) {
+        (tab._runningAgents ??= new Map()).set(callId, entry);
+        changed = true;
+      }
     }
   } else if (event.type === 'tool.execution_complete') {
-    changed = !!tab._runningAgents?.delete(callId);
+    const content = String(event.data.result?.content ?? '');
+    const entry = tab._runningAgents?.get(callId);
+    if (entry?.background) {
+      // Der Aufruf meldet nur den Start; die agent_id merken, um das Ende über read_agent zu erkennen.
+      const started = content.match(/agent_id:\s*([\w-]+)/);
+      if (started) entry.agentId = started[1];
+    } else if (entry) {
+      changed = tab._runningAgents.delete(callId);
+    }
+    const state = content.match(/agent_id:\s*([\w-]+)[\s\S]*?status:\s*(\w+)/);
+    if (state && /^(idle|completed|failed|cancelled|canceled|error)$/i.test(state[2])) {
+      for (const [key, e] of tab._runningAgents || []) {
+        if (e.agentId === state[1]) { tab._runningAgents.delete(key); changed = true; }
+      }
+    }
   }
   if (changed && tabId === activeTabId) renderAgents();
 }
 
-function clearRunningAgents(tabId) {
+/** Beendet die Markierungen; Hintergrund-Agents laufen nach dem Antwortende weiter und bleiben optional stehen. */
+function clearRunningAgents(tabId, { keepBackground = false } = {}) {
   const tab = tabs.get(tabId);
   if (!tab?._runningAgents?.size) return;
-  tab._runningAgents.clear();
+  for (const [key, e] of tab._runningAgents) {
+    if (!(keepBackground && e.background)) tab._runningAgents.delete(key);
+  }
   if (tabId === activeTabId) renderAgents();
 }
 
@@ -506,24 +528,29 @@ function renderAgents() {
   const section = container.closest('.sidebar__section');
   const provider = getTabProvider(tabs.get(activeTabId));
 
-  if (agents.length === 0 || !providerSupports(provider, 'agents')) {
+  const runningEntries = [...(tabs.get(activeTabId)?._runningAgents?.values() || [])];
+  const running = new Set(runningEntries.map(e => e.type));
+  // Laufende Agents ohne Eintrag in der Liste (z. B. eingebaute wie "explore") trotzdem zeigen.
+  const known = new Set(agents.map(a => String(a.name).toLowerCase()));
+  const extra = [...running].filter(t => !known.has(t));
+
+  if ((agents.length === 0 && extra.length === 0) || !providerSupports(provider, 'agents')) {
     container.innerHTML = '';
     if (section) section.style.display = 'none';
     return;
   }
 
   if (section) section.style.display = 'block';
-  const running = new Set(tabs.get(activeTabId)?._runningAgents?.values() || []);
+  const total = agents.length + extra.length;
   const count = document.getElementById('agentsCount');
-  if (count) count.textContent = running.size ? `(${agents.length}, ${running.size} läuft)` : `(${agents.length})`;
-  container.innerHTML = agents.map(a => {
-    const isProject = a.source === 'project';
-    const isRunning = running.has(String(a.name).toLowerCase());
-    return `
-      <div class="agent-card${isRunning ? ' agent-card--running' : ''}" data-tooltip="${escapeAttr(a.description || a.name)}">
-        <span class="agent-card__name">${isRunning ? '<span class="agent-card__pulse" aria-hidden="true"></span>' : ''}${escapeHtml(a.name)}${isRunning ? '<span class="visually-hidden"> (läuft)</span>' : ''}</span>
-        <span class="agent-card__source">${isProject ? 'Projekt' : 'Global'}</span>
+  if (count) count.textContent = runningEntries.length ? `(${total}, ${runningEntries.length} läuft)` : `(${total})`;
+  const row = (name, source, description, isRunning) => `
+      <div class="agent-card${isRunning ? ' agent-card--running' : ''}" data-tooltip="${escapeAttr(description || name)}">
+        <span class="agent-card__name">${isRunning ? '<span class="agent-card__pulse" aria-hidden="true"></span>' : ''}${escapeHtml(name)}${isRunning ? '<span class="visually-hidden"> (läuft)</span>' : ''}</span>
+        <span class="agent-card__source">${source}</span>
       </div>
     `;
-  }).join('');
+  container.innerHTML = agents.map(a =>
+    row(a.name, a.source === 'project' ? 'Projekt' : 'Global', a.description, running.has(String(a.name).toLowerCase()))
+  ).join('') + extra.map(t => row(t, 'Eingebaut', '', true)).join('');
 }

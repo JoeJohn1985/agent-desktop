@@ -602,7 +602,7 @@ function initAgentIPC() {
 
     stopInactivityMonitor(tabId);
     tab.isProcessing = false;
-    clearRunningAgents(tabId);
+    clearRunningAgents(tabId, { keepBackground: code === 0 });
     // Flush any pending throttled markdown render so the final streamed
     // chunks aren't lost when the response element is cleared below.
     if (tab._mdTimer) { clearTimeout(tab._mdTimer); tab._mdTimer = null; }

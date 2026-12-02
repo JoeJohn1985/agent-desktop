@@ -71,6 +71,25 @@ describe('Sidebar-Sektionen (echte Renderfunktionen)', () => {
     expect(els.agentList.innerHTML).not.toContain('agent-card--running');
   });
 
+  test('Hintergrund-Agents bleiben nach dem Tool-Ende markiert; eingebaute erscheinen zusätzlich', () => {
+    const { els, run } = harness();
+    run("tabs.set('t1', {}); activeTabId = 't1';");
+    run("agents = []; renderAgents();");
+    run("trackRunningAgent('t1', { type: 'tool.execution_start', data: { toolCallId: 'c1', arguments: {} } });");
+    run("trackRunningAgent('t1', { type: 'tool.execution_update', data: { toolCallId: 'c1', arguments: { agent_type: 'explore', mode: 'background' } } });");
+    expect(els.agentList.innerHTML).toContain('explore');
+    expect(els.agentList.innerHTML).toContain('Eingebaut');
+    run("trackRunningAgent('t1', { type: 'tool.execution_complete', data: { toolCallId: 'c1', result: { content: 'Agent started in background with agent_id: abc-1. You will be notified' } } });");
+    expect(els.agentList.innerHTML).toContain('agent-card--running');
+    run("clearRunningAgents('t1', { keepBackground: true });");
+    expect(els.agentList.innerHTML).toContain('agent-card--running');
+    run("trackRunningAgent('t1', { type: 'tool.execution_complete', data: { toolCallId: 'r1', result: { content: 'Agent is idle. agent_id: abc-1, agent_type: explore, status: idle' } } });");
+    expect(els.agentList.innerHTML).toBe('');
+    run("trackRunningAgent('t1', { type: 'tool.execution_start', data: { toolCallId: 'c2', arguments: { agent_type: 'explore', mode: 'background' } } });");
+    run("clearRunningAgents('t1');");
+    expect(els.agentList.innerHTML).toBe('');
+  });
+
   test('clearRunningAgents beendet alle Markierungen (Abbruch/Fertig)', () => {
     const { els, run } = harness();
     run("tabs.set('t1', {}); activeTabId = 't1';");

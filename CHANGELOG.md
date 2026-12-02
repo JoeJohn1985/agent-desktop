@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.31.1] - 2026-12-02 (unveröffentlicht)
+
+### Fixed
+- „läuft“-Markierung für Agents: Hintergrund-Agents bleiben nach dem Tool-Ende markiert (Ende über `read_agent`),
+  eingebaute Agents (z. B. `explore`) erscheinen als Zeile „Eingebaut“, Argumente aus `tool.execution_update` werden ausgewertet.
+
 ## [1.31.0] - 2026-12-01 (unveröffentlicht)
 
 ### Added
